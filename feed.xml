@@ -3,12 +3,2185 @@
     <title>Ma&#x27;s MaaS</title>
     <link href="https://masmaas.pages.dev/feed.xml" rel="self" />
     <link href="https://masmaas.pages.dev" />
-    <updated>2026-12-21T23:03:54+08:00</updated>
+    <updated>2026-12-22T20:33:01+08:00</updated>
     <author>
         <name>Ma</name>
     </author>
     <id>https://masmaas.pages.dev</id>
 
+    <entry>
+        <title>计量体系：从算得准到客户能核对</title>
+        <author>
+            <name>Ma</name>
+        </author>
+        <link href="https://masmaas.pages.dev/metering-cost-transparency/"/>
+        <id>https://masmaas.pages.dev/metering-cost-transparency/</id>
+
+        <updated>2026-12-22T20:28:49+08:00</updated>
+            <summary></summary>
+        <content type="html">
+            <![CDATA[
+                <p>计量体系做透的标准不是算得准，是客户在调用前能预估、调用后能核对、争议时能举证。每多一层包装——积分、算力豆、Credits——就多一层必须公开的汇率。</p>
+<h2>一、先立标准：</h2>
+<p>计量不能用「账单算得对不对」来判——算错是事故，算对是底线。真正的分水岭是客户在三个时刻能不能自己把账算明白。</p>
+<h3>1.1 三个时刻的透明</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>时刻</th>
+<th>客户要回答的问题</th>
+<th>平台必须提供什么</th>
+<th>做不到的后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>调用前</td>
+<td>这次请求大概花多少钱</td>
+<td>价目表 + 成本估算器 + 明确的档位规则</td>
+<td>客户不敢把生产流量迁进来，只给边缘任务</td>
+</tr>
+<tr>
+<td>调用中</td>
+<td>现在累计花了多少、快不快超预算</td>
+<td>响应里返回分项 token 数、实时用量看板、预算水位</td>
+<td>账单月底才可见，超支已经发生</td>
+</tr>
+<tr>
+<td>调用后</td>
+<td>这笔钱为什么是这个数</td>
+<td>按应用 / 模型 / 任务拆分的账单、可复算的口径、对账接口</td>
+<td>争议时双方各执一词，只能靠人工核</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>企业实际支出增长 4.7 倍、预算只增长 1.9 倍（GLG / Menlo，见<a href="https://masmaas.pages.dev/market-research/">市场调研</a>）——这个缺口不是模型太贵，是调用前看不见、调用中管不住、调用后说不清。三件事缺一件，缺口就会扩大。</p>
+<h3>1.2 一个统一度量衡</h3>
+<p>计量体系最容易犯的错，是给每个维度各做一套账：token 一套、积分一套、时段折扣一套、缓存折扣一套。客户看到的是四张互相对不上的表，最后只能问销售「我这个月到底花了多少」。做透的方向是收敛——<strong class="inline">所有维度最终都要落到同一个可复算数字上</strong>：人民币金额。缓存命中、闲时折扣、积分抵扣都是这个数字的修正项，不是并列的货币。</p>
+<p>统一度量衡不等于只有一种计价单位。客户侧可以用积分预购、用豆充值，但每一层包装都必须能反向兑换回人民币，且兑换率公开、版本化。做不到反向兑换的包装，本质是把成本不确定性藏进汇率里。</p>
+<h3>1.3 可证伪判据</h3>
+<p>给客户一段真实流量（含固定 system prompt、长输出、跨时段请求），如果客户能用公开规则独立复算出账单，误差在约定容忍范围内，这套计量算做透。复算不出来，无论账单本身多精确，都不算。</p>
+<h2>二、计费维度：一次请求的可计价最小单元</h2>
+<p>父页已经点出输入 / 输出分开、模型倍率、多模态当量、缓存命中折扣四项。这里补两件父页没写的事：每一项为什么存在，以及厂商实际怎么落——因为「按 token 计费」这四个字在不同平台上已经不是同一套东西。</p>
+<h3>2.1 四个基础维度，各自解决什么</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>解决的问题</th>
+<th>不分开的后果</th>
+<th>厂商实例（火山方舟，2026-12-21 快照）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入 / 输出分开</td>
+<td>输出是自回归逐 token 生成，成本远高于输入</td>
+<td>合并计价诱导长输出，客户账单结构失真</td>
+<td>Seed-2.1-pro：输入 6 元 / 输出 30 元（每百万 token）</td>
+</tr>
+<tr>
+<td>模型倍率 / 档位</td>
+<td>旗舰与轻量单次 token 成本差一个数量级</td>
+<td>用旗舰价付轻量任务，或用轻量价卖旗舰能力</td>
+<td>Kimi-K3.1-Pro 输入 13 元 vs Seed-2.1-lite 输入 0.8 元</td>
+</tr>
+<tr>
+<td>多模态当量</td>
+<td>把非文本输入折算成可计价单位</td>
+<td>图片 / 视频 / 音频无法定价，或折算规则黑箱</td>
+<td>Embedding-Vision 图片 token = min(宽×高/784, 1312)</td>
+</tr>
+<tr>
+<td>缓存命中</td>
+<td>相同前缀不应该每次按全价重付</td>
+<td>Agent 长上下文场景成本失控</td>
+<td>Seed-2.1-pro 命中 1.2 元，为输入价的 20%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>四个维度不是四个独立开关，会交叉。同一模型在不同输入长度区间单价不同——火山方舟 Doubao-Seed-2.0-pro 在 [0,32]K 输入 3.2 元、(32,128]K 为 4.8 元、(128,256]K 为 9.6 元，且<strong class="inline">跨档时整批 token 按更高单价结算</strong>，不是只对超出部分加价。客户按「平均长度」做预算，会在跨档那一步被击穿。长度分档是第五个维度，父页没写，但必须写。</p>
+<h3>2.2 被漏掉的维度</h3>
+<p>2026 年的账单已经不止 token 一项。四类新增计费线正在成为常态，混在一起看就会误判：</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>计费线</th>
+<th>为什么单独计</th>
+<th>厂商口径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>思维链 token</td>
+<td>推理模型的思考过程按输出价计费，用户只看到三句话，账单可能记着几千输出 token</td>
+<td>Gemini 定价文档明确计入输出；火山引擎把思维链计入输出长度分档；阿里云百炼注明输出价含思维链与回答</td>
+</tr>
+<tr>
+<td>工具调用</td>
+<td>搜索 / 抓取 / 代码执行有真实外部成本，不随 token 缩放</td>
+<td>火山方舟 Managed Agents：web_search 0.02 元 / 次，compose_video 限时免费</td>
+</tr>
+<tr>
+<td>Agent 运行时</td>
+<td>沙箱占用真实资源，与模型调用解耦</td>
+<td>火山方舟：1x 0.5 元 / 小时，8x 4 元 / 小时；仅 running 状态计费，idle 不计费</td>
+</tr>
+<tr>
+<td>缓存存储</td>
+<td>显式缓存占 KV 空间，即使不被读取也产生占用</td>
+<td>火山方舟 0.017 元 / 百万 token / 小时；Gemini 按小时另收存储费</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>UCloud 在 2026-12-02 的成本控制指南里把账单拆成四条线：未命中缓存输入、命中缓存输入、输出、思维链。这个拆法是对的，但对 Agent 类负载还得再加「工具调用 + 运行时」两条。<strong class="inline">拆不开就没法判断该优化哪一项</strong>——调用次数由业务决定，模型单价由选型决定，token 量由提示词决定，重复比例由提示词结构决定，四者的可动幅度完全不同。</p>
+<h3>2.3 多模态当量：视频场景证明 token 不是万能尺</h3>
+<p>市场报告里有一组刺眼的数字：视频生成贡献 32.7% 的 MaaS 营收，按 token 计却不到豆包调用量的 0.5%（Babbage Token Index 估算，见<a href="https://masmaas.pages.dev/market-research/">市场调研</a>）。按 token 计费对视频基本失效。厂商的实际做法不是硬套 token，而是混合计量。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>产物</th>
+<th>计量单位</th>
+<th>火山方舟实例（2026-12-21 快照）</th>
+<th>对计量的启示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>图片</td>
+<td>按张 + 像素档位</td>
+<td>Seedream-5.5 输出图：≤2.61M 为 0.13 元 / 张，&gt;4.63M 为 0.52 元 / 张</td>
+<td>张数可数，不必换算成 token</td>
+</tr>
+<tr>
+<td>音频</td>
+<td>按输出时长（秒）</td>
+<td>Seed-Audio-1.5 文生音频 1 元 / 分钟；倍速不影响计费时长；按 usage.duration_ms 折算，不按整分钟上取整</td>
+<td>口径要写死到「按原始输出时长」这一层，否则倍速就成争议点</td>
+</tr>
+<tr>
+<td>3D</td>
+<td>按次</td>
+<td>Seed3D-2.0 带纹理与 PBR 材质 2.40 元 / 次</td>
+<td>产物离散，按次最直观</td>
+</tr>
+<tr>
+<td>视频</td>
+<td>token 当量 + 最低用量保底</td>
+<td>Seedance 2.6 720p 约 7.56 元 / 5 秒；token 用量 = (输入时长+输出时长)×宽×高×帧率/1024，且设最低 token 用量</td>
+<td>token 当量只是估算，保底价才是真实价——必须公示两者关系</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>视频这一行是全章最该记住的例子：<strong class="inline">它用 token 做估算，用最低用量做保底，用 usage.completion_tokens 做结算依据</strong>。三套口径同时存在，客户不被告知就一定会算错。「多模态按 token 当量换算」这句话不写清楚到这个颗粒度，等于没写。</p>
+<h2>三、缓存：从「折扣」升级为可预测的定价维度</h2>
+<p>缓存已经不是「命中了打个折」这么简单。它是 Agent 类负载能不能算得过账的分水岭，也是各家规则差异最大的地方。</p>
+<h3>3.1 三种形态，计量边界完全不同</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>形态</th>
+<th>触发方式</th>
+<th>写入是否计费</th>
+<th>命中确定性</th>
+<th>关键边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>隐式前缀缓存</td>
+<td>系统自动识别公共前缀</td>
+<td>通常不单独计费</td>
+<td>低，客户只能看账单倒推</td>
+<td>最小前缀长度（阿里云百炼 1024 token）；是否可关闭</td>
+</tr>
+<tr>
+<td>显式标记缓存</td>
+<td>通过 cache_control 主动标记片段</td>
+<td>是，写入价常高于输入价</td>
+<td>高，命中可预期</td>
+<td>写入倍率、缓存生存期、TTL 续期规则</td>
+</tr>
+<tr>
+<td>语义缓存</td>
+<td>按语义相似度复用，非前缀字节匹配</td>
+<td>视实现而定</td>
+<td>最低，答案近似但非同一</td>
+<td>是否算作「命中」、效果责任归谁——主流 MaaS 多不提供，需单独声明</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>字节匹配和语义匹配是两回事。DeepSeek、火山方舟的前缀缓存匹配的是<strong class="inline">前缀字节</strong>：同一段内容换个说法就命中不了，把长文档放在开头就能反复命中。所以缓存收益主要取决于提示词怎么组织，不是选哪家缓存技术。在开头插入时间戳、会话 ID 或随机排序的检索片段，整段前缀立刻失效——很多团队上了缓存看不到折扣，原因几乎都在这里。</p>
+<h3>3.2 命中率四问，不回答就无法对账</h3>
+<p>「缓存命中率 60%」这句话在两家平台可能差出几倍账单差异，因为分母和边界没定义。四个必须写死的问题：</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>为什么必须定死</th>
+<th>可接受的写法示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分母是什么</td>
+<td>按请求数算和按 token 数算，结果可以差一个数量级</td>
+<td>cache_read_tokens / (cache_read_tokens + uncached_input_tokens)</td>
+</tr>
+<tr>
+<td>缓存写入算不算输入</td>
+<td>写入价可能是输入价的 1.25 倍（Anthropic），算进输入会低估成本</td>
+<td>写入单独一项，与命中读取分列</td>
+</tr>
+<tr>
+<td>TTL 多长、如何续期</td>
+<td>Anthropic 默认 5 分钟，5 分钟内没被第二次读取就白付写入费</td>
+<td>生存期 + 每次命中是否重置，写明</td>
+</tr>
+<tr>
+<td>缓存共享范围</td>
+<td>同账号、同项目还是跨客户共享，涉及数据隔离与计费归属</td>
+<td>按 API Key / 项目隔离，跨客户不共享（待校准）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>3.3 厂商缓存规则对照</h3>
+<p>同一件事各家的口径差得非常远，以下为多源整理，非统一口径，落笔时标注来源类型与日期：</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>平台</th>
+<th>缓存读取价（相对输入）</th>
+<th>写入 / 存储</th>
+<th>其他关键规则</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DeepSeek</td>
+<td>约 2%（V4.1-Flash 空闲：0.02 vs 1 元）</td>
+<td>未见单独写入费</td>
+<td>自动识别 + 峰谷定价；命中与未命中相差 50 倍</td>
+<td>DeepSeek 官方文档 / 火山方舟价格页，2026-12-21</td>
+</tr>
+<tr>
+<td>火山方舟</td>
+<td>约 20%（Seed-2.1-pro：1.2 vs 6 元）</td>
+<td>缓存存储 0.017 元 / M token / 小时</td>
+<td>透明前缀缓存无需配置；缓存与批量可叠加，命中价在批量基础上再降</td>
+<td>火山方舟官方价格页，2026-12-21</td>
+</tr>
+<tr>
+<td>阿里云百炼</td>
+<td>隐式约 20% / 显式命中约 10%</td>
+<td>显式创建按输入价 125% 收</td>
+<td>最小缓存 1024 token；批量推理与上下文缓存不可叠加</td>
+<td>阿里云开发者社区 / UCloud 整理，2026-12-02；内部口径不一，以控制台账单为准</td>
+</tr>
+<tr>
+<td>Anthropic</td>
+<td>10%</td>
+<td>写入 1.25 倍；默认生存期 5 分钟</td>
+<td>显式标记；Batch 50%</td>
+<td>Anthropic 官方文档，经 UCloud 2026-12-02 整理</td>
+</tr>
+<tr>
+<td>Google Gemini</td>
+<td>10%</td>
+<td>另按 M token / 小时收存储费</td>
+<td>隐式默认开启；Priority 档 1.8 倍</td>
+<td>Google 定价文档，经 UCloud 2026-12-02 整理</td>
+</tr>
+<tr>
+<td>百度千帆</td>
+<td>约 40%</td>
+<td>未公开可核验细则</td>
+<td>prompt cache 对所有用户默认开启；批量按在线价 40%</td>
+<td>UCloud 整理，2026-12-02</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>同一份 UCloud 整理里，阿里云百炼缓存命中既写了「隐式 20%」又写了「约 10%」——这不是笔误，是隐式与显式两套规则的口径混用。<strong class="inline">二手整理只作线索，结算以控制台账单为准</strong>。平台自己的公开文档也不总自洽，所以计量口径要写进合同附件，而不是只链到动态更新的价格页。</p>
+<h3>3.4 为什么这是下一轮战场</h3>
+<p>Babbage Token Index 估算，西方 token 中 68% 为 cache read，agentic coding 场景高达 89%，input:output 约 100:1，实际单价仅为刊例价的 0.21 倍（见<a href="https://masmaas.pages.dev/market-research/">市场调研</a>）。这意味着同一批流量，在缓存做到位和没做到位的平台上，账单能差出几倍——刊例价几乎一致，差的全是缓存结构。</p>
+<p>可证伪判据：账单里不返回 cache_read_tokens 与 cache_write_tokens 的分项，等于没有缓存定价。客户看不见命中，就既不能优化提示词，也不能核对折扣是否被正确应用。</p>
+<h2>四、忙闲时段：把时间波动变成客户可选择的价</h2>
+<p>GPU 成本是按时间连续的，闲时的机器已经在折旧、电费已经发生，边际成本更低。忙闲时段定价就是把这块差异变成客户可以选择的价格，而不是平台自己吞掉或偷偷超卖。</p>
+<h3>4.1 成本依据与适用边界</h3>
+<p>分时定价成立的前提是<strong class="inline">闲时容量确实闲置</strong>。如果闲时也要排队，折扣就是在卖本来就不存在的容量，客户会很快发现并失去信任。反过来，如果平台敢把闲时价压到很低，等于公开宣布「我闲时产能有余」——这是能力信号，不是单纯促销。</p>
+<h3>4.2 时段口径四件事</h3>
+<p>时段定义不清，是分时计费争议的主要来源。四件事必须写死：</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>要素</th>
+<th>为什么必须定义</th>
+<th>实际案例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>时区</td>
+<td>「9:00-12:00」不说时区等于没定义</td>
+<td>DeepSeek 官方以 UTC 表述：周一至周五 01:00–04:00、06:00–10:00，换算北京时间 9:00–12:00、14:00–18:00</td>
+</tr>
+<tr>
+<td>边界与节假日</td>
+<td>周末与节假日是否算闲时，直接影响批量任务排期</td>
+<td>DeepSeek：周末与中国法定节假日全天为闲时（第三方整理，2026-10-25 快照）</td>
+</tr>
+<tr>
+<td>跨时段请求归属</td>
+<td>请求在 11:59 发起、12:03 完成，按哪个价</td>
+<td>火山方舟：以请求完成时间对应的计费时段为准（官方价格页，2026-12-21）</td>
+</tr>
+<tr>
+<td>与服务档位交叉</td>
+<td>闲时 + 低优 + 批量能否叠加，各家不同</td>
+<td>火山方舟：空闲时段按常规闲时价，不区分是否低优；高峰时段用低优才享低优价；批量推理三项价格单列，缓存折扣在批量路径仍有效</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>4.3 三种产品形态</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>形态</th>
+<th>机制</th>
+<th>实例</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分时折扣</td>
+<td>同一服务在不同时段收不同价</td>
+<td>DeepSeek V4.1-Flash：空闲 1 元输入 / 4 元输出，高峰 2 元 / 8 元</td>
+<td>客户要改排期；实时业务吃不到折扣</td>
+</tr>
+<tr>
+<td>闲时专用队列</td>
+<td>低价对应低优先级，忙时可降级或延迟</td>
+<td>火山方舟在线推理（低优）：输入输出约为常规 50%，缓存命中价不变</td>
+<td>SLA 要在闲时档明确降级，不能按常规承诺</td>
+</tr>
+<tr>
+<td>订阅 + 夜间权益</td>
+<td>先买订阅额度，夜间再叠加折扣</td>
+<td>阿里云百炼 Token Plan + NightPlan：22:00–次日 8:00 错峰，仅对订阅用户生效</td>
+<td>双层规则，客户算不清实际单价</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>DeepSeek 的峰谷机制值得单独看。官方 2026-08-13 公告写的是「off-peak rates are 50% lower than peak」，2026-08-16 16:00 UTC 生效（DeepSeek 官方 API 公告）。中文媒体报道的标题是「高峰时段最高涨 1100%」（中证网，2026-08-17）。两句话都对，但基准不同：100% 是高峰相对闲时，1100% 是调价后缓存命中价相对调价前（0.025 元 → 0.3 元，约 12 倍）。<strong class="inline">同一件事，换基准就能讲成降价或涨价</strong>——这正是计量透明要防的地方：平台披露时必须说清基准，客户比较时必须先对齐口径。</p>
+<p>还有一个容易踩的坑：V4-Flash 与 V4.1-Flash 价格不同。官方 8 月公告里 V4-Flash 闲时是 0.22 / 0.66 美元（输入未命中 / 输出），9 月 10 日 V4.1-Flash 发布后降到 0.15 / 0.60 美元。<strong class="inline">同一「Flash」名字下的不同版本，价格差可达数倍</strong>，引用价格必须带版本号和快照日期。</p>
+<h2>五、代 Token：二次抽象的便利与陷阱</h2>
+<p>积分、算力豆、Credits、资源点——名字各不相同，本质都是把人民币换算成一个平台内单位，再用这个单位去抵扣 token、视频秒数或工具调用。这是第二次抽象：第一次是成本→人民币，第二次是人民币→豆。</p>
+<h3>5.1 为什么流行</h3>
+<p>代 Token 流行有两个真实需求，不能一概否定。一是<strong class="inline">面向人的心理账户</strong>：C 端创作者对「1 元 = 多少豆」远比「每百万 token 多少钱」有感觉，即梦的会员积分制就是典型——用户关心的是「这个月积分够出几条片」。二是<strong class="inline">企业预算封装</strong>：预购 Credits、设置额度过期，能把不确定的按量支出变成可审批的固定金额。阿里云百炼 Token Plan、七牛云 Token Plan 都走这条路。</p>
+<h3>5.2 中性拆解：六个必答问题</h3>
+<p>代 Token 利弊不取决于名字，取决于下面六件事有没有写清楚。只看「充值送多少」就下单，等于把汇率风险接到自己身上。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>对客户的好处</th>
+<th>对客户的风险</th>
+<th>必须公示的内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>兑换率是否固定</td>
+<td>固定汇率便于做预算</td>
+<td>浮动汇率等于平台单方面调价权</td>
+<td>兑换率、调整机制、提前通知期</td>
+</tr>
+<tr>
+<td>过期策略</td>
+<td>预购额度可锁价</td>
+<td>过期即失效，等于沉没成本</td>
+<td>有效期、能否延期、延期代价</td>
+</tr>
+<tr>
+<td>充值赠送</td>
+<td>实际单价下降</td>
+<td>赠送部分常限定用途或不可退，实际价值低于面值</td>
+<td>赠送部分的使用范围与退款规则</td>
+</tr>
+<tr>
+<td>跨模型通用性</td>
+<td>一个余额调多个模型，省去多账户</td>
+<td>不同模型扣豆倍率不同，等豆不等价</td>
+<td>每模型的扣豆倍率，与人民币单价的对应表</td>
+</tr>
+<tr>
+<td>能否提现 / 转让</td>
+<td>余额可回收，降低预付风险</td>
+<td>多数平台明确不可提现、不可转赠、充值不支持退款</td>
+<td>写在购买页，不藏在条款深处</td>
+</tr>
+<tr>
+<td>通胀 / 贬值</td>
+<td>促销期单位成本可能极低</td>
+<td>积分加赠、权益缩水会让单位豆的实际购买力变化</td>
+<td>历史兑换率与权益变更记录</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>5.3 厂商实例</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>平台 / 形式</th>
+<th>公开规则（快照）</th>
+<th>值得注意的点</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>即梦：会员 + 积分</td>
+<td>每日免费积分当天清零；订阅积分按月发放、有效期 30 天；充值积分按商品标注时效。消耗顺序：免费 → 订阅 → 充值。积分不可兑换会员、不可转赠、不可提现，充值积分不支持退款</td>
+<td>三层积分、三种时效、固定消耗顺序——同一个「积分」名下其实是三种资产</td>
+<td>即梦积分说明，经 chooseai 整理（2026）；即梦官网会员页（2026-12-22 仍展示）</td>
+</tr>
+<tr>
+<td>即梦：促销权益</td>
+<td>超级会员年卡约 19656 元（首年 4.5 折），赠 3 个月 + 19 万积分；宣传 Seedance 2.6 单秒低至 0.16 元</td>
+<td>「单秒 0.16 元」是把折扣、加赠、模型档位叠加后的最优值，不是通用单价</td>
+<td>即梦官网活动页（活动标注截止 11-05，页面快照 2026-12-22）</td>
+</tr>
+<tr>
+<td>阿里云百炼：Token Plan / Credits</td>
+<td>预购 Credits 优先抵扣，耗尽后自动切按量计费、不阻断业务；套餐额度固定有效期，过期失效；个人版与团队版权限不同</td>
+<td>「耗尽不报错、自动转按量」是善意设计，但没有用量告警就会出现意外账单</td>
+<td>阿里云开发者社区文章（厂商社区，2026-12）</td>
+</tr>
+<tr>
+<td>七牛云：Token Plan 积分</td>
+<td>积分按自然周刷新，单 Key 覆盖 16 款模型；闲时（18:00–08:00）积分按 0.3 倍消耗；超额自动停止计费</td>
+<td>闲时用 0.3 倍积分，等于在代 Token 层又加了一层时段折扣</td>
+<td>掘金 / CSDN 实测整理，2026-11（二手来源）</td>
+</tr>
+<tr>
+<td>火山方舟：订阅套餐</td>
+<td>Coding Plan 个人版 Lite 40 元 / 月、Pro 200 元 / 月；Agent Plan 40 / 200 / 500 / 1000 元 / 月四档</td>
+<td>订阅卖的是额度与权限，不是新货币；与按量价并行</td>
+<td>火山方舟官方价格页，2026-12-21</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>5.4 两种立场都成立，但适用对象不同</h3>
+<p>关于代 Token，市场上同时存在两种立场，各自都有道理，不能只写一面：</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>立场</th>
+<th>核心主张</th>
+<th>成立的条件</th>
+<th>失效的条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>中性工具论</td>
+<td>豆只是计价界面，降低理解门槛、封装预算，本身无所谓好坏；关键是汇率透明</td>
+<td>汇率固定可查、每笔消耗可反推人民币、过期与退款规则明示</td>
+<td>汇率可变但不公告、扣豆倍率不公示、赠送部分附隐形限制</td>
+</tr>
+<tr>
+<td>人民币终点论</td>
+<td>企业客户最终要的是能进预算审批表的人民币，豆只是入口；凡不能反推人民币的都不该卖给企业</td>
+<td>企业采购需要审批、对账、审计，天然要求统一度量衡</td>
+<td>C 端创作者场景，按条出片、按秒计费，人民币反而是噪音</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>两张表放在一起，结论就清楚了：<strong class="inline">中性立场在工程上成立，站队立场在商业上成立</strong>。对 C 端，豆是更好的界面，因为它对应的是「出几条片」而不是「多少 token」；对企业，豆必须能被拆回人民币，否则它进不了预算表、过不了审计、也做不了跨部门归因。同一套体系服务两类客户，唯一的解法是双向可追溯：豆 → token → 人民币，每一步都有公开汇率和流水。</p>
+<p>可证伪判据：拿客户一个月的豆消耗流水，如果无法用公开兑换率反推出等额人民币账单，这套代 Token 体系对企业客户不合格——不管它在 C 端多成功。</p>
+<h2>六、落地机制：客户概念最小集与对账</h2>
+<p>前面五节讲的是计量怎么设计。这一节讲怎么让客户真的看懂——设计得再精确，客户理解不了，等于没做。</p>
+<h3>6.1 客户只需要理解三件事</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>客户概念</th>
+<th>要理解到什么程度</th>
+<th>平台要提供的支撑</th>
+<th>不要暴露给客户的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>计量单位</td>
+<td>我按什么被计费：token / 张 / 秒 / 次，以及思维链算哪一类</td>
+<td>一张产物 × 单位的对照表，随模型版本发布</td>
+<td>内部 KV 块、调度单元、超卖比例</td>
+</tr>
+<tr>
+<td>换算规则</td>
+<td>输入 / 输出 / 命中 / 时段 / 档位怎么影响单价</td>
+<td>可复算的公式 + 示例账单，阈值标清边界</td>
+<td>分档的隐式启发式规则</td>
+</tr>
+<tr>
+<td>可核对凭证</td>
+<td>每一笔钱对应哪次请求、哪个模型、哪个应用</td>
+<td>usage 分项返回、账单明细导出、对账 API</td>
+<td>平台内部成本结构</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>三件事之外的都是平台内部实现。<strong class="inline">把内部实现暴露给客户不是透明，是转嫁复杂度</strong>。透明的定义是「客户能验证结果」，不是「客户能看见过程」。</p>
+<h3>6.2 字段字典与口径文档</h3>
+<p>每个计量字段都要有定义、公式、边界条件三件套，并且跟随模型版本号一起发布。模型换版而计量字段定义不变，是有意还是无意都构成口径漂移。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>定义</th>
+<th>边界条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>input_tokens</td>
+<td>未命中缓存的输入 token 数</td>
+<td>是否含系统提示词、是否含快照版本的附加 token</td>
+</tr>
+<tr>
+<td>cache_read_tokens</td>
+<td>命中前缀缓存的输入 token 数</td>
+<td>最小前缀长度；命中判定按字节还是语义</td>
+</tr>
+<tr>
+<td>output_tokens</td>
+<td>模型生成的正文与工具参数 token 数</td>
+<td>是否含思维链；流式中断如何处理已生成部分</td>
+</tr>
+<tr>
+<td>reasoning_tokens</td>
+<td>思维链 token 数</td>
+<td>计费按输出价还是单列；与 output_tokens 是否重复计</td>
+</tr>
+<tr>
+<td>billing_period</td>
+<td>请求归属的计费时段</td>
+<td>按发起时间还是完成时间；跨边界如何裁切</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>6.3 对账与争议处理</h3>
+<p>父页留下的待办是对账与争议处理。一个能跑的流程至少包含五步，且每一步都有时限与责任方：</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>动作</th>
+<th>关键约定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. 明细可导</td>
+<td>客户按应用 / 模型 / 时间导出逐笔 usage 与金额</td>
+<td>导出粒度到单次请求，延迟不超过约定时效</td>
+</tr>
+<tr>
+<td>2. 口径公开</td>
+<td>提供与账单版本对应的计量口径文档</td>
+<td>口径版本化，历史账单可查当时规则</td>
+</tr>
+<tr>
+<td>3. 误差阈值</td>
+<td>约定客户复算与平台账单的容忍范围</td>
+<td>阈值标「待校准」；超阈值自动进入申诉</td>
+</tr>
+<tr>
+<td>4. 申诉窗口</td>
+<td>客户在时限内提交争议，平台给出核对结果</td>
+<td>窗口期与响应时限写进合同，不写进 FAQ</td>
+</tr>
+<tr>
+<td>5. 举证责任</td>
+<td>平台提供原始 usage 与计费规则快照</td>
+<td>由平台举证，不要求客户自证</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>第 5 步是分水岭。多数平台的争议流程要求客户提供「证据」，但客户手里只有自己看到的响应，平台手里才有完整 usage 与规则快照。<strong class="inline">举证责任放在哪一边，决定了这套计量是产品还是黑箱</strong>。</p>
+<h3>6.4 责任边界与跨章链接</h3>
+<p>计量只负责「把成本翻成数字」，它不决定价格、不决定额度、不承诺可用——那是相邻章节的事。写清楚边界，避免同一件事在几章里各说一套：</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>相邻章节</th>
+<th>本章交出去什么</th>
+<th>边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://masmaas.pages.dev/pricing/">定价 &amp; 套餐</a></td>
+<td>统一度量衡与分项成本</td>
+<td>本章讲「怎么量」，定价讲「量乘以什么价、打包成什么套餐」</td>
+</tr>
+<tr>
+<td><a href="https://masmaas.pages.dev/ratelimit/">限流、配额、风控</a></td>
+<td>实时用量与预算水位</td>
+<td>本章讲「花了多少」，限流讲「还能不能继续花」</td>
+</tr>
+<tr>
+<td><a href="https://masmaas.pages.dev/sla/">SLA 设计</a></td>
+<td>闲时 / 低优档的计量标记</td>
+<td>本章给档位标签，SLA 决定各档承诺什么</td>
+</tr>
+<tr>
+<td><a href="https://masmaas.pages.dev/console/">管控平台</a></td>
+<td>账单拆解粒度与字段字典</td>
+<td>本章定义数据，控制台决定怎么呈现</td>
+</tr>
+<tr>
+<td><a href="https://masmaas.pages.dev/metrics/">核心指标定义</a></td>
+<td>单位 token 毛利的可计算口径</td>
+<td>本章给分子分母，指标章决定盯哪个</td>
+</tr>
+</tbody>
+</table>
+</div>
+<blockquote>
+<p>计量做透的护城河不是算法精度，是客户敢把核心流量迁过来。账单算得再准，客户看不懂、复算不出来、争议时拿不到证据，就只会给边缘任务。代 Token 是入口不是终点——对 C 端它是最好的界面，对企业它必须能被拆回人民币。最后比的不是谁的单位价低，是谁能把 token 成本翻译成客户能写进预算审批表的任务成本。</p>
+</blockquote>
+<h2>数据来源与口径</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>来源</th>
+<th>类型</th>
+<th>时点</th>
+<th>本章用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>火山方舟模型价格页 ark.volcengine.com</td>
+<td>官方一手</td>
+<td>2026-12-21 更新</td>
+<td>文本 / 多模态 / 缓存 / 时段 / 订阅的实例价格</td>
+</tr>
+<tr>
+<td>DeepSeek V4-Pro GA 公告 api-docs.deepseek.com</td>
+<td>官方一手</td>
+<td>2026-08-13，08-16 生效</td>
+<td>峰谷机制表述「off-peak 低 50%」与生效时间</td>
+</tr>
+<tr>
+<td>DeepSeek 独立价格站 deepseek.ai</td>
+<td>第三方核验，非官方</td>
+<td>2026-11-19 核验</td>
+<td>峰谷时段 UTC 区间与版本价格历史</td>
+</tr>
+<tr>
+<td>中证网 / 湖北日报调价报道</td>
+<td>权威媒体转述</td>
+<td>2026-08-17</td>
+<td>「最高涨 1100%」口径与旧价基准</td>
+</tr>
+<tr>
+<td>UCloud 成本控制指南（2026-12-02）及所引 OpenAI / Anthropic / Google / 阿里云官方文档</td>
+<td>二手整理 + 引述官方</td>
+<td>2026-12-02</td>
+<td>各平台缓存机制对照；内部口径不一处已标注</td>
+</tr>
+<tr>
+<td>阿里云开发者社区 Qwen 计费文章</td>
+<td>厂商社区，非价格页</td>
+<td>2026-12</td>
+<td>Token Plan / Credits / NightPlan 规则</td>
+</tr>
+<tr>
+<td>即梦官网会员与活动页、chooseai 整理</td>
+<td>官方营销页 + 第三方整理</td>
+<td>2026-12-22 快照</td>
+<td>积分分层、时效、消耗顺序与促销口径</td>
+</tr>
+<tr>
+<td>掘金 / CSDN 九平台价格对比</td>
+<td>第三方实测整理</td>
+<td>2026-11</td>
+<td>七牛云 Token Plan 积分与闲时倍率</td>
+</tr>
+<tr>
+<td>本站《市场调研报告》与 Babbage / IDC / Menlo 引用</td>
+<td>见该章来源清单</td>
+<td>数据截止 2026-12-21</td>
+<td>4.7x vs 1.9x、89% cache read、视频营收占比</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>所有示例阈值（误差容忍范围、缓存共享范围、申诉时限）标注「待校准」，需经客户 POC 校准。价格频繁变动，引用前请以厂商当期价格页与合同为准。</p>
+<p>延伸阅读：<a href="https://masmaas.pages.dev/metering/">计量体系（父页）</a>、<a href="https://masmaas.pages.dev/pricing/">定价 &amp; 套餐</a>、<a href="https://masmaas.pages.dev/ratelimit/">限流、配额、风控</a>、<a href="https://masmaas.pages.dev/console/">管控平台</a>、<a href="https://masmaas.pages.dev/market-research/">市场调研报告</a>。</p>
+            ]]>
+        </content>
+    </entry>
+    <entry>
+        <title>功能取舍与能力版图</title>
+        <author>
+            <name>Ma</name>
+        </author>
+        <link href="https://masmaas.pages.dev/capability-function-design/"/>
+        <id>https://masmaas.pages.dev/capability-function-design/</id>
+
+        <updated>2026-12-22T16:23:58+08:00</updated>
+            <summary></summary>
+        <content type="html">
+            <![CDATA[
+                <p>功能取舍只有一个标准：它是否提高留存——不是注册数，不是调用量，而是客户把真实流量迁进来之后还留不留、扩不扩。能被抄走的功能不构成留存，构成留存的是客户在你的平台上沉淀了搬不走的工作流。</p>
+<p>「能力功能设计」父页点出了微调、三个被低估的功能、安全审核，并立下「唯一标准是留存」这把尺子。这一页做两件事：把这三类能力展开到可判定的程度；再把能力版图补全——凡是在其他章节已有归属的，这里只写清它为什么值得做、并指过去，不重复展开；凡是暂时没有归属的，这里先写透，等整体框架定型后再决定要不要独立成章。</p>
+<h2>一、先立尺子：什么叫「提升留存」</h2>
+<p>「提升留存」如果只停留在口号，任何功能都能自称提升留存。要让它能砍功能，必须拆成可观测的四段漏斗——客户从首次成功走到扩容，每一段都有对应的功能杠杆和证伪指标。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>留存阶段</th>
+<th>可观测信号</th>
+<th>功能该起的作用</th>
+<th>功能不合格的判据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>首次成功</td>
+<td>注册到首次有效调用的中位时长</td>
+<td>降低冷启动成本（提示词广场、样例）</td>
+<td>接入功能后中位时长没有下降</td>
+</tr>
+<tr>
+<td>重复使用</td>
+<td>7 日留存调用客户数</td>
+<td>让第二次调用比第一次更省事（上下文管理、流式）</td>
+<td>调用量涨但留存客户数不涨</td>
+</tr>
+<tr>
+<td>持续付费</td>
+<td>付费客户调用量增长率、单位任务毛利</td>
+<td>把成本优势传给客户（批量推理、缓存）</td>
+<td>客户量涨而毛利被摊薄</td>
+</tr>
+<tr>
+<td>深度绑定</td>
+<td>迁移出去的客户比例、私有数据沉淀量</td>
+<td>沉淀搬不走的工作流（微调、RAG、评测集）</td>
+<td>客户能一键把配置搬到别家</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这张表是后面所有取舍的依据。<strong class="inline">一个功能若四段都够不着，再酷也不做</strong>；若只在一段有作用但那段正好是当前的瓶颈，优先级反而最高。批量推理之所以被低估，就是因为它同时压在「持续付费」和「重复使用」两段上——体验与毛利同一只手改善。</p>
+<h2>二、三类已点名能力：展开到可判定</h2>
+<h3>2.1 微调：选 SFT 还是 LoRA，本质是选交付形态</h3>
+<p>全量 SFT 与 LoRA 的比较常被写成「效果 vs 成本」的二选一，这是错的。真正的差别不在效果上限，而在<strong class="inline">交付形态</strong>：SFT 交付的是一套完整权重，LoRA 交付的是一个挂在底座上的适配器。前者每次迭代都要重新训练并部署一整套，后者可以在同一底座上并行加载多套适配器。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>全量 SFT</th>
+<th>LoRA 适配器</th>
+<th>对平台的含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>训练成本</td>
+<td>完整权重、显存与训练时长高</td>
+<td>只训低秩增量，显著更低</td>
+<td>LoRA 让「一客户一模型」在经济上成立</td>
+</tr>
+<tr>
+<td>存储与部署</td>
+<td>每版本一套完整权重</td>
+<td>共享底座 + 小体积适配器</td>
+<td>存储成本差一个数量级（待校准）</td>
+</tr>
+<tr>
+<td>切换代价</td>
+<td>换权重＝换部署实例</td>
+<td>理论上可热切换适配器</td>
+<td>热切换是平台能力，不是 LoRA 自带</td>
+</tr>
+<tr>
+<td>效果上限</td>
+<td>高，适合深度领域适配</td>
+<td>受秩与底座约束，简单任务够用</td>
+<td>别把 LoRA 卖成「SFT 的平替」</td>
+</tr>
+<tr>
+<td>适用客户</td>
+<td>大客户、强定制、预算充足</td>
+<td>中小客户、多场景、快速试错</td>
+<td>两种形态对应不同付费层</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>父页留下的待办是「LoRA 适配器版本管理与热切换」。这里给一个可执行的判断：平台侧必须把适配器当作<strong class="inline">一等公民资产</strong>来治理，和模型版本同等对待——显式版本号、绑定底座版本、独立的效果基线、可回滚。缺任何一条，「轻量微调」的轻量只在训练侧，推理侧依然沉重，客户每次切换都要重新走一遍上线流程。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>版本管理要素</th>
+<th>必须回答的问题</th>
+<th>做不到的后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>底座绑定</td>
+<td>适配器挂在哪个底座版本上？底座升级后适配器是否重训？</td>
+<td>底座静默漂移，客户效果突然变化且无法复现</td>
+</tr>
+<tr>
+<td>独立版本号</td>
+<td>同一客户能否并存多个适配器版本并灰度？</td>
+<td>只能全量替换，回滚等于重新训练</td>
+</tr>
+<tr>
+<td>效果基线</td>
+<td>新适配器相对上一版在什么评测集上验证过？</td>
+<td>「微调完感觉更好」无法证伪</td>
+</tr>
+<tr>
+<td>热切换与隔离</td>
+<td>多适配器同底座时，切换是否秒级、租户间是否隔离？</td>
+<td>切换即重启，隔离失效则客户数据串味</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong class="inline">可证伪判据</strong>：拿不出「适配器版本 → 底座版本 → 效果基线」的绑定关系，或切换适配器需要重启实例 → 这套微调能力不具备留存价值，只是训练接口。</p>
+<h3>2.2 三个被低估的功能：都压在留存漏斗上</h3>
+<p>父页点了提示词广场、上下文管理、批量异步。它们被低估的共同原因是：都不炫技，没有 demo 冲击力，但都直接改变客户的成本结构或冷启动成本。逐个展开到可判定。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>压在哪段留存</th>
+<th>平台要兑现的核心能力</th>
+<th>做成了的样子</th>
+<th>做成了什么都不是</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>提示词广场</td>
+<td>首次成功</td>
+<td>可复用、可评分、带效果标注的 prompt 资产库</td>
+<td>新客户从现成模板改两处就能跑通</td>
+<td>一堆没有效果标注的 prompt 列表</td>
+</tr>
+<tr>
+<td>上下文管理</td>
+<td>重复使用 + 持续付费</td>
+<td>前缀缓存、会话状态管理、超长上下文的截断策略</td>
+<td>多轮对话里重复的系统提示不重复计费</td>
+<td>只是一个更长的 max_tokens</td>
+</tr>
+<tr>
+<td>批量推理 / 异步任务</td>
+<td>持续付费 + 重复使用</td>
+<td>任务提交、状态查询、失败重试、波谷调度</td>
+<td>客户把非实时任务丢进来，单价更低</td>
+<td>一个 sleep 轮询的脚本</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong class="inline">提示词广场</strong>的关键不是数量，是每条 prompt 都带效果标注与适用版本——否则客户照抄一个在旧模型上验证过的模板，换了模型效果就掉，广场反而制造信任损耗。</p>
+<p><strong class="inline">上下文管理</strong>是成本黑洞的重灾区：长系统提示在多轮对话中被反复计费，客户以为自己只问了一句话，账单却按整段历史算。缓存命中率是这里的核心指标，其成本模型与计费口径在计量体系里展开（见下方链接）；本节只判定一点——<strong class="inline">平台若不做上下文缓存，就是默认让客户为重复 token 买单</strong>。</p>
+<p><strong class="inline">批量推理与异步任务</strong>是三者里唯一同时改善体验和毛利的：客户拿到低价档位，平台把波谷算力卖出去。父页已判断「优先级应排在很多看起来更酷的功能前面」，这个判断成立的条件是波谷算力确实存在、且异步任务有明确的 SLA 边界——否则低价档位会变成对共享池的隐性超卖。资源侧怎么把超卖做成可承诺的档位，见算力 / 推理资源产品化（见下方链接）。</p>
+<h3>2.3 安全审核前置：可配置才有客户，一刀切等于拒客</h3>
+<p>安全审核不能被当成「输出端加个过滤器」的补丁。输入端的 prompt 注入检测和输出端的内容过滤是两道不同的闸，且都要可配置——不同行业客户对内容尺度的要求差异极大，一套全局策略会把合规客户挡在门外。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>输入端审核</th>
+<th>输出端审核</th>
+<th>可配置的含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>检测对象</td>
+<td>prompt 注入、越权指令、违禁意图</td>
+<td>有害内容、隐私泄露、幻觉</td>
+<td>规则集按行业分层，客户可加减白名单</td>
+</tr>
+<tr>
+<td>拦截时机</td>
+<td>进入模型前</td>
+<td>返回客户前</td>
+<td>输入端拦截可省 token，成本更低</td>
+</tr>
+<tr>
+<td>误伤代价</td>
+<td>正常请求被拒，客户直接流失</td>
+<td>正常回答被拦，信任受损</td>
+<td>误拒率必须可观测、可申诉</td>
+</tr>
+<tr>
+<td>责任边界</td>
+<td>平台承担检测能力</td>
+<td>行业内容尺度由客户定义</td>
+<td>平台承诺机制，不承诺零误判</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这里的取舍判断是：<strong class="inline">审核策略的可配置程度，本身就是企业客户选型时的能力项</strong>。只提供「开 / 关」两个状态的审核，等于逼客户在「全拦」和「全放」之间选，医疗、法律、金融客户都无法接受。数据不出域、证据链、等保这些合规硬指标不在这里展开，属于安全合规章节（见下方链接）。</p>
+<p><strong class="inline">可证伪判据</strong>：面对一个自称合规的客户，平台拿不出「按行业分层的规则集 + 误拒率数据 + 申诉路径」三件套 → 审核能力不合格。</p>
+<h2>三、补全能力版图：</h2>
+<p>下面几项是能力盘点中确实有价值、但现有章节没有归属的。按约定在本章写透；后续整体框架定型时，再判断要不要独立成章。共同判断是：它们都在把客户的工作流往平台上沉淀，因此都压在留存漏斗的最深一段。</p>
+<h3>3.1 RAG / 知识库：潜力和坑都在「 chunk 之后」</h3>
+<p>RAG 的价值不在检索本身——检索是成熟组件。真正决定它是否提升留存的，是客户把私有文档搬进来的那一刻：文档一旦切分、索引、标注完成，迁移成本就产生了。所以 RAG 是留存能力，不是搜索功能。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>环节</th>
+<th>常被低估的点</th>
+<th>平台要兑现什么</th>
+<th>做不到的后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>文档切分</td>
+<td>chunk 大小与重叠策略直接决定召回质量</td>
+<td>可调参数 + 可视化预览</td>
+<td>客户不知道效果差是模型还是切分造成的</td>
+</tr>
+<tr>
+<td>向量模型版本</td>
+<td>换 embedding 版本＝全库重建</td>
+<td>显式版本号 + 迁移窗口（见模型接入管理）</td>
+<td>静默换版导致检索结果突变</td>
+</tr>
+<tr>
+<td>混合检索</td>
+<td>纯向量检索对专有名词、数字效果差</td>
+<td>向量 + 关键词 + 重排的组合</td>
+<td>客户以为上了 RAG，实际关键字段搜不到</td>
+</tr>
+<tr>
+<td>引用溯源</td>
+<td>不给来源就无法验证幻觉</td>
+<td>每个回答带 chunk 出处</td>
+<td>效果无法证伪，客户不敢用于生产</td>
+</tr>
+<tr>
+<td>权限隔离</td>
+<td>知识库跨租户串味是事故级风险</td>
+<td>检索阶段就按租户过滤</td>
+<td>一次串味丢掉全部企业客户信任</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong class="inline">可证伪判据</strong>：客户无法回答「这条回答出自哪份文档的哪一段」 → RAG 只是把检索失败包装成了生成失败，不构成留存能力。</p>
+<h3>3.2 评测自助化：把「效果好」变成可复现的证据</h3>
+<p>评测在模型接入治理里是平台内部的效果基线与回退闸门，那是运营方的责任。评测自助化是另一件事：<strong class="inline">把评测工具交给客户，让客户用自己的数据、自己的口径验证效果</strong>。这一步才把「我们效果更好」从宣传变成客户可验证的事实。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th>客户能做什么</th>
+<th>平台的责任</th>
+<th>边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>自定义评测集</td>
+<td>上传自己的真实样本</td>
+<td>数据安全与隔离</td>
+<td>样本不出客户域（见安全合规）</td>
+</tr>
+<tr>
+<td>多模型对比</td>
+<td>同一评测集跑多个模型并排看</td>
+<td>保证口径一致、结果可复现</td>
+<td>不替客户下「谁更好」的结论</td>
+</tr>
+<tr>
+<td>成本维度</td>
+<td>同时看准确率与单位任务成本</td>
+<td>把 token 消耗纳入评测输出</td>
+<td>避免只看效果的伪优化</td>
+</tr>
+<tr>
+<td>回归监控</td>
+<td>每次模型升级自动回放</td>
+<td>把结果推送给客户</td>
+<td>阈值由客户定，平台不代定</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这一节与市场报告里「52% 企业称 ROI 难量化、66% 倾向按业务成果计费」的信号直接对应：<strong class="inline">评测自助化是任务级成本可见性的前台入口</strong>。没有它，任务计费只能停留在口号。具体计费形态在计量体系与定价章节（见下方链接）。</p>
+<h3>3.3 模型路由 / 智能选模：把「选哪个模型」从客户的问题变成平台的能力</h3>
+<p>模型接入管理的立场是「版本稳定、客户可依赖」。但模型一多，客户就面临一个新问题：这个任务该用哪个模型？智能选模不是替客户做效果判断，而是<strong class="inline">按任务的成本—时延—效果约束，把请求分到合适的模型上</strong>。它和「静默切模型」是两回事——后者是事故，前者是可配置的能力。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>路由依据</th>
+<th>适用任务</th>
+<th>收益</th>
+<th>必须公开给客户的信息</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>任务复杂度</td>
+<td>简单分类走小模型，复杂推理走大模型</td>
+<td>单位成本下降</td>
+<td>路由规则、是否被路由、路由到哪一档</td>
+</tr>
+<tr>
+<td>时延要求</td>
+<td>实时对话走低延迟实例，离线走便宜实例</td>
+<td>SLA 与成本对齐</td>
+<td>每档的延迟—成本曲线</td>
+</tr>
+<tr>
+<td>故障切换</td>
+<td>主模型不可用时切备用</td>
+<td>可用性提升</td>
+<td>切换记录、效果差异说明（见模型接入管理）</td>
+</tr>
+<tr>
+<td>预算约束</td>
+<td>客户设月度上限后自动降档</td>
+<td>支出可控</td>
+<td>降档是否通知、如何恢复</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong class="inline">可证伪判据</strong>：客户查不到「本次请求用了哪个模型、为什么」 → 这不是智能路由，是静默漂移，会把模型接入治理的全部努力作废。路由的限流与降级触发条件见限流、配额、风控（见下方链接）。</p>
+<h3>3.4 Agent / 工作流编排：从单次调用到多步任务</h3>
+<p>能力盘点里最贵也最容易做成玩具的一项。判断标准不是「能画出流程图」，是<strong class="inline">任务失败时能不能定位到是哪一步、哪一次工具调用出的问题</strong>。没有可观测性打底的工作流编排，出了问题只能整条重跑，客户成本翻倍。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th>为什么贵</th>
+<th>前置依赖</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>步骤级 Trace</td>
+<td>每一步的输入输出、token、耗时都要留痕</td>
+<td>效果可观测性（见监控告警）</td>
+</tr>
+<tr>
+<td>工具调用契约</td>
+<td>工具 schema、失败码、幂等语义要统一</td>
+<td>函数调用与错误码规范（见 API 定义）</td>
+</tr>
+<tr>
+<td>状态机与重试</td>
+<td>失败从哪一步续、哪些步骤可重放</td>
+<td>幂等设计</td>
+</tr>
+<tr>
+<td>成本控制</td>
+<td>一个 Agent 任务可能调用模型十几次</td>
+<td>任务级成本可见性（见计量体系）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这条能力暂时没有独立章节，先记一个明确判断：<strong class="inline">Agent 编排的护城河不在编排器，在 Trace 和成本可见性</strong>。编排器谁都能写，能说清「这个 Agent 任务花了多少钱、哪一步最贵」的平台才有资格卖任务级计费。这条正好对应市场报告排在第一、第二位的两条机会假设。</p>
+<h3>3.5 反馈闭环：把调用变成资产沉淀</h3>
+<p>留存的最深一层是「客户越用越搬不走」。搬不走的东西不是调用量，是客户在平台上积累的 prompt、微调适配器、评测集和知识库——这些都由前面几项能力产生。<strong class="inline">反馈闭环要做的，是把每一次调用的修正与偏好，自动回流成这些资产</strong>，而不是存成没人看的日志。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>反馈来源</th>
+<th>回流成什么资产</th>
+<th>回流后的留存效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>客户改写 prompt</td>
+<td>提示词广场的优质模板</td>
+<td>客户自己的最佳实践沉淀在平台</td>
+</tr>
+<tr>
+<td>客户标注「答得好 / 差」</td>
+<td>评测集样本</td>
+<td>模型升级有了客户侧基线</td>
+</tr>
+<tr>
+<td>客户反复调整的指令</td>
+<td>微调训练数据</td>
+<td>适配器越来越贴合客户口径</td>
+</tr>
+<tr>
+<td>客户修正的回答</td>
+<td>RAG 知识库的高质量 chunk</td>
+<td>私有知识越用越准</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>没有回流机制的平台，客户的每次修正都只是消耗了一次调用；有回流机制的平台，同样的修正变成了一份搬不走的资产。这是能力设计里长期回报最高、但最短视的一件事——因为它不产生当期调用量。</p>
+<h2>四、有对应章节的能力：只写判断，不做重复展开</h2>
+<p>其余能力盘点项在站内已有明确归属。按约定这里只给「为什么值得做」和「去哪看」，正文细节留在对应章节，避免两处维护同一份内容。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th>一句话判断</th>
+<th>归属章节</th>
+<th>本章为何不展开</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>语义缓存 / 前缀缓存</td>
+<td>决定 Agent 类负载的成本竞争力</td>
+<td><a href="https://masmaas.pages.dev/metering/">计量体系</a></td>
+<td>核心是计费口径，不是功能形态</td>
+</tr>
+<tr>
+<td>流式输出与中断续传</td>
+<td>把首 Token 延迟从「等完整结果」变成「等第一个字」</td>
+<td><a href="https://masmaas.pages.dev/api-design/">API 定义</a>、<a href="https://masmaas.pages.dev/api-parameters-capabilities/">接口参数与客户端能力配置</a></td>
+<td>接口契约，已在参数层展开</td>
+</tr>
+<tr>
+<td>结构化输出 / JSON Schema</td>
+<td>省掉客户写正则兜底的成本</td>
+<td><a href="https://masmaas.pages.dev/api-parameters-capabilities/">接口参数与客户端能力配置</a></td>
+<td>属于 response_format 参数语义</td>
+</tr>
+<tr>
+<td>多模态能力</td>
+<td>按 token 当量计费，换算规则比功能本身更关键</td>
+<td><a href="https://masmaas.pages.dev/metering/">计量体系</a></td>
+<td>换算口径在计量章</td>
+</tr>
+<tr>
+<td>投机解码 / 量化蒸馏</td>
+<td>直接改写单位成本曲线</td>
+<td><a href="https://masmaas.pages.dev/compute-product/">算力 / 推理资源产品化</a></td>
+<td>属推理优化，不是产品功能</td>
+</tr>
+<tr>
+<td>波谷调度</td>
+<td>批量推理低价档位的资源侧支撑</td>
+<td><a href="https://masmaas.pages.dev/compute-product/">算力 / 推理资源产品化</a></td>
+<td>本节 2.2 已写客户侧形态</td>
+</tr>
+<tr>
+<td>效果可观测 / Trace</td>
+<td>服务全 200 OK 但模型胡说，通用监控看不出来</td>
+<td><a href="https://masmaas.pages.dev/observability/">监控告警</a></td>
+<td>指标与告警机制在那章</td>
+</tr>
+<tr>
+<td>内容溯源 / 水印</td>
+<td>合规客户要的是证据链，不是承诺</td>
+<td><a href="https://masmaas.pages.dev/security/">安全合规</a></td>
+<td>属证据链能力</td>
+</tr>
+<tr>
+<td>样例库 / 场景模板</td>
+<td>能直接跑通的样例比十篇文档更能带来调用</td>
+<td><a href="https://masmaas.pages.dev/growth/">运营策略</a></td>
+<td>属运营杠杆</td>
+</tr>
+<tr>
+<td>工具调用 / MCP 接入</td>
+<td>把模型从「回答问题」变成「调用工具」</td>
+<td><a href="https://masmaas.pages.dev/api-parameters-capabilities/">接口参数与客户端能力配置</a></td>
+<td>作为能力开关已在参数层展开</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这张表里最容易误判的是「语义缓存」和「投机解码」：它们看起来是技术功能，但真正决定客户是否买单的是计费口径——缓存命中怎么算钱、优化省下的成本有没有传给客户。所以归属在计量与资源产品化，而不是能力设计。</p>
+<h2>五、功能优先级：用留存漏斗打分，不用功能数量排序</h2>
+<p>把上面所有能力放到同一把尺子上打分，得到一份可执行的优先级。评的是「当前阶段先做哪个」，不是「哪个更重要」——重要性排序会永远排在前面的都是最贵的。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th>首次成功</th>
+<th>重复使用</th>
+<th>持续付费</th>
+<th>深度绑定</th>
+<th>综合判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>提示词广场</td>
+<td>强</td>
+<td>中</td>
+<td>—</td>
+<td>中</td>
+<td>早做，成本低、冷启动直接受益</td>
+</tr>
+<tr>
+<td>上下文管理 / 缓存</td>
+<td>—</td>
+<td>强</td>
+<td>强</td>
+<td>—</td>
+<td>早做，成本黑洞必须堵</td>
+</tr>
+<tr>
+<td>批量推理 / 异步</td>
+<td>—</td>
+<td>中</td>
+<td>强</td>
+<td>—</td>
+<td>早做，唯一同时改善体验与毛利</td>
+</tr>
+<tr>
+<td>安全审核（可配置）</td>
+<td>中</td>
+<td>—</td>
+<td>—</td>
+<td>强</td>
+<td>早做，入场券，不做进不了企业市场</td>
+</tr>
+<tr>
+<td>评测自助化</td>
+<td>—</td>
+<td>中</td>
+<td>强</td>
+<td>强</td>
+<td>二期，任务计费的前置</td>
+</tr>
+<tr>
+<td>RAG / 知识库</td>
+<td>中</td>
+<td>中</td>
+<td>—</td>
+<td>强</td>
+<td>二期，沉淀私有数据</td>
+</tr>
+<tr>
+<td>LoRA 微调闭环</td>
+<td>—</td>
+<td>—</td>
+<td>中</td>
+<td>强</td>
+<td>二期，先解决版本管理与热切换</td>
+</tr>
+<tr>
+<td>模型路由</td>
+<td>—</td>
+<td>中</td>
+<td>强</td>
+<td>中</td>
+<td>二期，依赖可观测性打底</td>
+</tr>
+<tr>
+<td>Agent 编排</td>
+<td>—</td>
+<td>中</td>
+<td>强</td>
+<td>强</td>
+<td>三期，最贵，等 Trace 与成本可见性成熟</td>
+</tr>
+<tr>
+<td>反馈闭环</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>强</td>
+<td>三期，长期回报最高但无当期收益</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>打分口径：<strong class="inline">强</strong>＝直接改变该阶段的转化或成本；<strong class="inline">中</strong>＝间接改善；<strong class="inline">—</strong>＝基本无关。所有优先级是相对顺序，不排时间点——排期属于路线图章节，这里只定「谁先谁后」的依据。</p>
+<blockquote>
+<p>功能设计的失败模式不是做得少，是做了一堆四段漏斗都够不着的功能。判断一个功能该不该做，只问一句：客户用了它之后，是把更多真实流量迁进来、还是只是觉得「你们功能挺全」？前者留下，后者砍掉。批量推理、上下文管理、评测自助化的优先级排在 Agent 编排前面，不是因为它们更酷，而是因为它们更早、更确定地把客户钉在留存漏斗里。</p>
+</blockquote>
+<p>延伸阅读：<a href="https://masmaas.pages.dev/metering/">计量体系</a>（缓存与多模态折算口径）、<a href="https://masmaas.pages.dev/compute-product/">算力 / 推理资源产品化</a>（波谷算力与超卖档位）、<a href="https://masmaas.pages.dev/observability/">监控告警</a>（效果可观测性）、<a href="https://masmaas.pages.dev/market-research/">市场和竞品调研</a>（任务级成本可见性与 Agent 可观测性两条机会假设的原始证据）。</p>
+            ]]>
+        </content>
+    </entry>
+    <entry>
+        <title>接口参数与客户端能力配置</title>
+        <author>
+            <name>Ma</name>
+        </author>
+        <link href="https://masmaas.pages.dev/api-parameters-capabilities/"/>
+        <id>https://masmaas.pages.dev/api-parameters-capabilities/</id>
+
+        <updated>2026-12-22T15:18:41+08:00</updated>
+            <summary></summary>
+        <content type="html">
+            <![CDATA[
+                <p>API 的参数不是越丰富越好，而是「敢承诺多少」——每一个开放的参数和能力开关，都是运营方写给客户的一张欠条，客户端每多勾一个选项，运营方就多一条必须稳定兑现、可被计量、可被追责的承诺。</p>
+<p>「API 定义」父页回答了<strong class="inline">有哪些接口</strong>，但没有回答：每个接口暴露哪些参数、这些参数各自在约束什么、以及为什么不是所有参数都能随便开放。补上这一层，接口矩阵才从一份功能清单变成一份可验证的契约。下面的字段名以主流 OpenAI 兼容协议及各家公开 API 文档为参照；凡涉及具体上限、档位取值与折算比例，一律标「待校准」，不把某一家的实现写死成行业标准。</p>
+
+<h2>一、接口参数逐类拆解：每个参数都在回答一个具体问题</h2>
+<p>按接口平铺字段会写成字典，没有判断。更有用的分法是按<strong class="inline">参数在撬动什么</strong>分组：身份与路由、生成控制、结构约束、资源形态。同一类参数在不同接口上的运营含义是相通的。</p>
+
+<h3>1.1 对话类：三组参数分别撬动路由、采样与机器可消费性</h3>
+<p><code>chat/completions</code> 的参数最多，也最能体现「参数即契约」。拆成三组看，每组的责任方和代价都不一样。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>参数组</th><th>字段名</th><th>含义（回答什么问题）</th><th>客户端为什么用</th><th>运营方要兑现什么</th></tr></thead>
+<tbody>
+<tr><td>身份与路由</td><td><code>model</code></td><td>指定调用哪个模型版本</td><td>锁定效果、保证结果可复现</td><td>显式版本号绑定，禁止静默漂移（见「模型接入管理」）</td></tr>
+<tr><td>身份与路由</td><td><code>stream</code></td><td>是否逐 token 推送（SSE）</td><td>把首 Token 延迟从「等完整结果」变成「等第一个字」</td><td>长连接保持、流式中断语义、分片计费口径</td></tr>
+<tr><td>生成控制</td><td><code>temperature</code> / <code>top_p</code></td><td>采样随机度与候选概率截断</td><td>在确定性（抽取）与多样性（创作）间取舍</td><td>采样行为在各版本一致；推理模式下是否被忽略要说清</td></tr>
+<tr><td>生成控制</td><td><code>max_tokens</code> / <code>max_completion_tokens</code></td><td>输出长度上限</td><td>控制账单上限与超时</td><td>硬上限可执行；与思考 token 是否共用同一预算要写死</td></tr>
+<tr><td>生成控制</td><td><code>stop</code></td><td>遇到指定字符串即停止</td><td>约束输出边界、拼装下游格式</td><td>停止序列命中后不再计费、不再产生后续 token</td></tr>
+<tr><td>生成控制</td><td><code>n</code> / <code>seed</code></td><td>一次返回几条候选 / 采样种子</td><td>多路择优、结果尽量可复现</td><td><code>n</code> 的计费倍数；<code>seed</code> 是「尽力而为」还是严格确定</td></tr>
+<tr><td>生成控制</td><td><code>frequency_penalty</code> / <code>presence_penalty</code></td><td>对重复 token 施加惩罚</td><td>抑制车轱辘话</td><td>参数生效范围与边界值校验</td></tr>
+<tr><td>结构约束</td><td><code>response_format</code></td><td>强制输出 JSON 对象或遵循给定 schema</td><td>直接接下游程序，不再写正则兜底</td><td>schema 校验、非法输出的重试或报错策略</td></tr>
+<tr><td>结构约束</td><td><code>tools</code> / <code>tool_choice</code> / <code>parallel_tool_calls</code></td><td>声明可调用工具、选择调用策略、是否并行</td><td>把模型从「回答问题」变成「调用工具」</td><td>工具 schema 校验、并行调用调度、失败回滚</td></tr>
+</tbody></table></div>
+<p>这一组里最容易被低估的是 <code>max_tokens</code> 与思考模式的耦合：当模型开启推理并消耗「思考 token」时，输出上限到底包不包含这部分、超限时是截断思考还是截断正文，直接决定客户会不会在长任务里莫名拿到半截答案。<strong class="inline">参数不是孤立生效的，参数之间的相互作用才是运营方真正的实现成本</strong>。</p>
+
+<h3>1.2 向量与重排类：参数少，但直接锁死维度与计费口径</h3>
+<p><code>embeddings</code> 与 <code>rerank</code> 字段不多，却几乎是纯契约参数——一个决定了下游向量库的表结构，一个决定了搜索结果的可比性，错了就很难回退。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>接口</th><th>字段名</th><th>含义</th><th>运营方要兑现什么</th></tr></thead>
+<tbody>
+<tr><td>embeddings</td><td><code>input</code></td><td>待向量化的文本或文本数组</td><td>单批条数与总 token 上限、超长文本的截断或拒绝策略</td></tr>
+<tr><td>embeddings</td><td><code>model</code></td><td>指定向量模型版本</td><td><strong class="inline">同一版本向量空间必须稳定</strong>；换版即意味着全库重建，需给迁移窗口</td></tr>
+<tr><td>embeddings</td><td><code>dimensions</code></td><td>请求指定输出维度（若模型支持）</td><td>降维后效果基线的说明、维度与计费是否挂钩</td></tr>
+<tr><td>embeddings</td><td><code>encoding_format</code></td><td>返回浮点数组还是 base64</td><td>两种格式的序列化一致性与体积上限</td></tr>
+<tr><td>rerank</td><td><code>query</code> / <code>documents</code></td><td>查询与候选文档列表</td><td>文档条数、单文档长度、总长度上限的明确声明</td></tr>
+<tr><td>rerank</td><td><code>top_n</code></td><td>返回前 N 条按相关性排序的结果</td><td>相关性分数的口径（是否跨 query 可比）、分数截断与缺失处理</td></tr>
+</tbody></table></div>
+<p>向量类参数的风险在<strong class="inline">隐蔽的不可逆性</strong>：对话模型换版，客户改一行 <code>model</code> 就能重试；向量模型维度或空间变了，客户几百万条已入库向量全部作废。所以这类参数的变更窗口必须比对话类更长、公告必须更早。</p>
+
+<h3>1.3 多模态与批量类：参数改变的是资源形态，不只是输出文本</h3>
+<p>到图片与异步批量接口，参数撬动的已经不是「生成什么内容」，而是<strong class="inline">占用多少显存、排队多久、落盘多少</strong>。这直接把 API 层拉进了算力与成本管理的深水区。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>接口</th><th>字段名</th><th>含义</th><th>运营方要兑现什么</th></tr></thead>
+<tbody>
+<tr><td>images</td><td><code>prompt</code> / <code>size</code> / <code>quality</code> / <code>n</code></td><td>画面描述、分辨率、质量档、生成张数</td><td>分辨率与质量到算力消耗的映射、单请求耗时上限、并发排队策略</td></tr>
+<tr><td>images</td><td><code>response_format</code></td><td>返回 URL 还是 base64</td><td>产物存储时长、过期策略与可访问性 SLA</td></tr>
+<tr><td>batch / async</td><td><code>input_file_id</code> / <code>endpoint</code></td><td>输入文件标识与目标接口</td><td>文件格式校验、单文件条数与体积上限、上传与解析错误定位</td></tr>
+<tr><td>batch / async</td><td><code>completion_window</code></td><td>允许完成的时间窗（如数小时级，具体待校准）</td><td>波谷排程能力、超时未完成的部分失败语义与计费边界</td></tr>
+</tbody></table></div>
+<p>批量接口的 <code>completion_window</code> 是典型例子：它卖的不是「快」，是「便宜且确定会跑完」。运营方若不能在波谷算力里兑现这个时间窗，把批量请求塞进高峰队列，客户拿到的就不是低价档位，而是一个更慢的高价档位——低价承诺反而变成信任负债。</p>
+
+<h2>二、参数的另一面：每开放一个参数，运营方多担一份考验</h2>
+<p>把上面所有参数叠起来看，运营方承受的不是「实现更多字段」的工程量，而是五类性质完全不同的考验。工程量是一次性的，这五类是持续性的。</p>
+
+<h3>2.1 五类考验与可验证的兑现条件</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>考验类型</th><th>具体表现</th><th>可验证的兑现条件</th></tr></thead>
+<tbody>
+<tr><td>语义一致性</td><td>同名字段在不同模型/版本上行为不同：<code>temperature</code> 在推理模式下可能被忽略，<code>max_tokens</code> 是否含思考 token 各家不一</td><td>每个对外版本附一份参数有效性、默认值与忽略清单，随版本号一起发布</td></tr>
+<tr><td>资源与成本</td><td><code>n</code>、<code>max_tokens</code>、图片分辨率、长上下文直接撬动显存与账本；无效参数组合造成的算力浪费由谁承担</td><td>参数级成本上限、非法组合前置拒绝、浪费不计入客户账单的明确规则</td></tr>
+<tr><td>校验与拒绝</td><td>越界值、互斥参数、组合冲突如何报错</td><td>可机读错误码 + 字段级定位提示（如「哪个字段、合法区间是什么」），区分可重试与不可重试</td></tr>
+<tr><td>兼容与演进</td><td>OpenAI 协议兼容到哪一层、扩展字段怎么命名、字段弃用给不给迁移窗口</td><td>显式声明兼容范围与版本，弃用遵循公告期 + 双跑期 + 下线期</td></tr>
+<tr><td>计量与 SLA</td><td>流式、思考、批量改变了计费口径与延迟口径</td><td>每个参数与计费项、P99 测量口径的显式绑定（首 Token 还是完整响应、含不含重试）</td></tr>
+</tbody></table></div>
+<p>五类里<strong class="inline">语义一致性最贵，也最容易被跳过</strong>。它不体现在单次调用的正确性上，而体现在客户从 A 模型切到 B 模型、或平台把 A 模型升到新版本时，同一份代码是否还给出同一类行为。跳过它，省下的是一张对照表，欠下的是每一次迁移的排障工时。</p>
+
+<h3>2.2 可证伪判据</h3>
+<ul>
+<li>存在「文档可传、实际被静默忽略」或「参数改变了实际用量却改不动账单」的字段 → 参数契约失效。</li>
+<li>同一字段名在两个对外版本上语义不同，却没有随版本号发布的差异说明 → 客户无法复现问题。</li>
+<li>非法参数组合在执行到一半才报错，已消耗算力却照常计费 → 校验责任被转嫁给客户。</li>
+</ul>
+<p>这三条不是风格建议，是可以拿真实流量逐条验的测试项。任何一条成立，都说明参数开放跑在了兑现能力前面。</p>
+
+<h2>三、客户端配置侧：三个能力开关、一个强度旋钮、一个档位选择</h2>
+<p>站在客户端（SDK、控制台或第三方 Agent 框架）配置界面看，客户面对的不是几十个 API 字段，而是几项<strong class="inline">要不要勾、勾哪一档</strong>的选择。这些勾选项把底层参数打包成了产品决策，也把运营方的承诺打包成了可比较的目录。</p>
+
+<h3>3.1 三个模型能力开关：工具调用、图片输入、推理模式</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>能力开关</th><th>客户端勾选意味着什么</th><th>运营方必须兑现什么</th><th>不兑现的后果</th></tr></thead>
+<tbody>
+<tr><td>工具调用（tool calling）</td><td>模型可输出结构化调用意图，由客户端执行后回灌结果</td><td><code>tools</code> schema 校验、并行调用调度、调用失败的回滚与提示、模型「不调用」时的兜底</td><td>Agent 链路在关键步骤静默断掉，比直接报错更难排查</td></tr>
+<tr><td>图片输入（vision）</td><td>请求可携带图片并参与理解</td><td>图片预处理管线、分辨率到 token 的折算规则、图文混排计费、输入端内容审核、显存与吞吐预算</td><td>单张大图拖垮整批吞吐，或账单里出现客户算不出来的图片 token</td></tr>
+<tr><td>推理模式（reasoning）</td><td>模型在输出前进行显式推理</td><td>是否暴露思维链、思考 token 的计量与计价、与 <code>temperature</code>/<code>stream</code> 的交互、延迟 SLA 重定义</td><td>延迟口径与账单口径双双失真，SLA 无从判定</td></tr>
+</tbody></table></div>
+<p>三个开关的共同点是：<strong class="inline">它们都不是模型单方面「支持」就够了</strong>。工具调用要平台做调度与回滚，图片输入要平台做折算与审核，推理模式要平台改计量与 SLA。把能力开关当成模型卡片上的勾选框贩卖，最后所有缺口都会以线上事故的形式回到运营方身上。</p>
+
+<h3>3.2 思考强度：不是「更聪明」，是延迟—成本—效果的旋钮</h3>
+<p>思考强度（常见形态如 <code>reasoning_effort</code> 的 low / medium / high，或显式思考预算 token 数，具体字段与档位以各厂商公开文档为准、待校准）是客户端最容易误读的一项。它调的不是模型智商，而是<strong class="inline">允许模型在回答前花多少算力去想</strong>。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>维度</th><th>低强度</th><th>高强度</th><th>运营方要求</th></tr></thead>
+<tbody>
+<tr><td>效果</td><td>简单任务够用，复杂推理易出错</td><td>复杂任务成功率更高，但存在收益递减</td><td>给出档位到效果的基线参考，标口径与样本来源</td></tr>
+<tr><td>延迟</td><td>首 Token 更快</td><td>首 Token 明显变慢，P99 拉长</td><td>SLA 按时长档位分列，不能一个 P99 覆盖全部</td></tr>
+<tr><td>成本</td><td>思考 token 少</td><td>思考 token 可能数倍于输出正文</td><td>思考 token 单列计量、账单可解释，与 <code>max_tokens</code> 边界写死</td></tr>
+</tbody></table></div>
+<p>运营方最该防的是「静默加思考」：模型升级后默认思考变多，客户没改任何参数，账单和延迟却双涨。强度档位必须是一个<strong class="inline">确定性、可复现的预算映射</strong>，而不是一句「由模型自行决定」。</p>
+
+<h3>3.3 上下文档位：不是越大越好，是架构上限与成本约定</h3>
+<p>上下文档位（如 32K / 128K / 更长档位，具体数值待校准）常被当成「越大越有竞争力」的军备竞赛。对客户而言，它决定的是 RAG 切片策略、Agent 历史手势与长文档一次能否装下；对运营方而言，它决定的是 KV Cache 与显存的峰值占用。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>运营方要求</th><th>要回答的问题</th><th>不做的后果</th></tr></thead>
+<tbody>
+<tr><td>标称窗口 vs 可用窗口</td><td>含不含输出预留？输入超过多少开始拒绝或截断？</td><td>客户按标称值设计，临近上限时请求成批失败</td></tr>
+<tr><td>成本曲线</td><td>长上下文是否阶梯计价、KV Cache 复用与缓存命中如何折扣</td><td>长上下文重复计费成为成本黑洞（见「计量体系」「能力功能设计」）</td></tr>
+<tr><td>效果衰减</td><td>长上下文「大海捞针」与注意力衰减曲线是否可验证</td><td>窗口很大但中段信息取不出，客户误以为是检索 bug</td></tr>
+<tr><td>超限语义</td><td>超出窗口是 400 拒绝、自动截断还是丢弃最早历史</td><td>静默截断导致答案缺依据，且无法复现</td></tr>
+</tbody></table></div>
+<p>上下文档位的诚实度，比大小更值钱。写清「真实可用多少、超过怎么办、每多一档贵多少」，客户才敢把业务流程压上去；只标一个很大的标称数，等于把架构风险留给客户自己试。</p>
+
+<h3>3.4 客户端勾选项总表：一次看清谁承诺什么</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>客户端勾选项</th><th>客户得到什么</th><th>运营方必须兑现什么</th><th>可证伪的失败信号</th></tr></thead>
+<tbody>
+<tr><td>工具调用</td><td>Agent 可调用外部系统</td><td>schema 校验、并行与失败回滚</td><td>调用意图格式非法却照常返回，或失败无明确错误码</td></tr>
+<tr><td>图片输入</td><td>图文混合理解</td><td>预处理、token 折算、审核、吞吐预算</td><td>图片 token 不可解释，或大图拖垮同批请求</td></tr>
+<tr><td>推理模式</td><td>复杂任务成功率</td><td>思考 token 计量、延迟口径重定义</td><td>开关打开后 P99 与账单双双不可预测</td></tr>
+<tr><td>思考强度</td><td>延迟/成本/效果的显式取舍</td><td>档位到预算的确定性映射</td><td>同档位两次调用消耗差异巨大，或升级后静默加档</td></tr>
+<tr><td>上下文档位</td><td>单次可装信息的上限</td><td>可用窗口、成本曲线、衰减与超限语义</td><td>按文档值构造的请求在临界点批量失败或被静默截断</td></tr>
+</tbody></table></div>
+
+<h2>四、能力声明即产品目录：把「支持什么」写成可验证的契约</h2>
+<p>把前面三节收口，会得到一个很具体的结论：<strong class="inline">能力不该写成一份笼统的「支持列表」，而应随 <code>model</code> 版本号一起发布</strong>——哪个版本、开放哪些能力开关、每个开关下哪些参数有效、默认值与上限是多少、计费与延迟怎么算，是一份绑定版本的结构化目录。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>目录字段</th><th>内容</th><th>为什么必须绑定版本号</th></tr></thead>
+<tbody>
+<tr><td>版本号</td><td>对外稳定版本（非 <code>latest</code> / <code>default</code> 别名）</td><td>让客户能锁定一份不变的契约，问题可复现</td></tr>
+<tr><td>能力位</td><td>工具调用 / 图片输入 / 推理模式等布尔声明</td><td>防止版本升级静默增减能力</td></tr>
+<tr><td>参数约束</td><td>有效字段、默认值、合法区间、忽略清单、组合互斥</td><td>把「文档可传、实际忽略」的坑前置消灭</td></tr>
+<tr><td>计量与 SLA</td><td>思考 token、图片 token、缓存折扣、P99 口径</td><td>让账单与延迟可提前估算，可事后对账</td></tr>
+<tr><td>变更记录</td><td>新增 / 弃用 / 语义变更及迁移窗口</td><td>把演进变成客户可计划的迁移，而非事故</td></tr>
+</tbody></table></div>
+<p><strong class="inline">可证伪判据</strong>：客户按目录勾选某项能力或档位后，拿不到确定的计费、延迟与错误语义；或该能力在版本升级中被静默改变而目录未同步 → 能力声明退化为营销文案，契约失效。这份目录同时对内生效——它是研发、计费、SRE 与销售共享的唯一事实源，避免四方各说各话。</p>
+
+<blockquote><p>客户端的每一个开关、每一档强度、每一级文档位，本质都是把「模型能不能」翻译成「运营方敢不敢承诺」。参数开放不是能力炫耀，是承诺清单：谁把每个勾选项背后的成本、延迟与失败语义都写清楚并稳定兑现，谁才把 API 真正做成了产品。反过来，一个不加校验就全量开放所有参数的平台，不是慷慨，是把自己的算力账单和客户的线上事故一起交给了运气。</p></blockquote>
+<p>延伸阅读：<a href="https://masmaas.pages.dev/api-design/">API 定义</a>（接口矩阵、流式与函数调用分水岭、错误码可重试性）；<a href="https://masmaas.pages.dev/model-lifecycle-source-governance/">三类来源的模型接入治理</a>（版本绑定与效果基线）；<a href="https://masmaas.pages.dev/metering/">计量体系</a>（token 计费与缓存命中折扣）；<a href="https://masmaas.pages.dev/sla/">SLA 设计</a>（延迟口径与成本承诺）。</p>
+
+            ]]>
+        </content>
+    </entry>
+    <entry>
+        <title>三类来源的模型接入治理</title>
+        <author>
+            <name>Ma</name>
+        </author>
+        <link href="https://masmaas.pages.dev/model-lifecycle-source-governance/"/>
+        <id>https://masmaas.pages.dev/model-lifecycle-source-governance/</id>
+
+        <updated>2026-12-22T14:43:44+08:00</updated>
+            <summary></summary>
+        <content type="html">
+            <![CDATA[
+                <p>同样叫「接入一个模型」，自研、开源、行业三条路径的风险来源完全不同：自研怕版本漂移，开源怕许可证与维护责任，行业怕效果责任说不清。用一套流程管三类模型，要么管不住自研的版本，要么管死了开源的灵活，要么在行业模型上背了不该背的锅。</p>
+<h2>一、自研模型：版本是契约，效果是准入</h2>
+<p>自研模型最大的风险不是效果差，是<strong class="inline">「悄悄变了」</strong>——训练侧按实验迭代，平台对客户承诺的是稳定版本，两者节奏天然冲突。</p>
+<h3>1.1 版本绑定：内部 checkpoint ≠ 对外版本</h3>
+<p>训练团队交付的是 checkpoint，平台交付的是可被调用的版本。二者必须有一层显式映射，且映射关系一旦对外发布就不可变：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>维度</th><th>内部 checkpoint</th><th>对外稳定版本</th></tr></thead>
+<tbody>
+<tr><td>产出方</td><td>训练团队</td><td>平台（发布委员会）</td></tr>
+<tr><td>粒度</td><td>按实验 / epoch，一天多个</td><td>按大版本，季度级</td></tr>
+<tr><td>可见性</td><td>仅内部</td><td>客户可见、写进文档</td></tr>
+<tr><td>变更审批</td><td>训练团队自定</td><td>需过效果基线 + 兼容性审查</td></tr>
+<tr><td>生命周期</td><td>实验结束即弃</td><td>至少两个大版本兼容期</td></tr>
+</tbody>
+</table></div>
+<p>关键纪律：对外 API 的 <code>model</code> 参数必须是显式版本号，<code>latest</code> / <code>default</code> 这类别名只允许出现在文档示例里，不允许成为生产调用的默认值。否则同一个请求昨天和今天打到不同权重，问题无法复现——这是所有线上事故里最难查的一类。</p>
+<h3>1.2 效果指标先行：基线是「三锁」集合</h3>
+<p>基线不是一个分数，是<strong class="inline">锁版本 + 锁评测集 + 锁指标口径</strong>三件事的集合。少锁任何一件，两次评测结果都不可比，「效果回退」就无从判定。</p>
+<p>固定回归评测集的指标分层（每类都要有，缺一类就是盲区）：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>类别</th><th>代表指标</th><th>回答什么问题</th><th>谁提供数据</th></tr></thead>
+<tbody>
+<tr><td>任务完成</td><td>准确率 / 精确率 / 召回率 / F1、任务成功率、pass@k（代码）</td><td>这件事做成了没有</td><td>行业标注集 / 客户 POC 集</td></tr>
+<tr><td>生成质量</td><td>BLEU / ROUGE（翻译摘要）、与上一版的 pairwise 胜率</td><td>做得比上一版好还是差</td><td>内部金标集 + 盲评</td></tr>
+<tr><td>安全合规</td><td>幻觉率 / 事实一致性、有害内容拦截率、误拒率</td><td>有没有引入新风险</td><td>红线测试集</td></tr>
+<tr><td>稳定性</td><td>格式遵循率 / JSON 合法率、工具调用成功率、长上下文衰减曲线</td><td>能不能稳定接进生产链路</td><td>自动化回放</td></tr>
+<tr><td>效率成本</td><td>首 Token 延迟、P99 端到端延迟、单位任务 token 消耗、缓存命中率</td><td>效果之外有没有偷涨成本</td><td>压测 + 生产采样</td></tr>
+</tbody>
+</table></div>
+<p>这里最容易被漏掉的是最后一类。新版本准确率涨了 2 个点，但单任务 token 消耗涨了 40%，毛利结构就被悄悄改写了——效果指标过关，商业指标不过关。效果基线必须把成本指标一起锁进去，否则「效果先行」会变成「只看效果」。</p>
+<p>指标口径要写死到可复现的程度：胜率是谁评的、几条样本、置信区间多少；P99 是首 Token 还是完整响应、含不含重试。口径含糊的指标，等于没有指标。</p>
+<h3>1.3 回退判定：硬阈值 + 软阈值 + 一票否决</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>判定档</th><th>触发条件（示例，待校准）</th><th>动作</th></tr></thead>
+<tbody>
+<tr><td>硬拦截</td><td>关键任务低于基线 &gt; 3%</td><td>不发版，返回训练团队</td></tr>
+<tr><td>软观察</td><td>低于基线 0~3%</td><td>进灰度，观察窗 ≥ 7 天</td></tr>
+<tr><td>一票否决</td><td>幻觉率 / 安全拦截率有任何回退</td><td>无条件拦截，不看均分</td></tr>
+<tr><td>成本闸</td><td>单位任务成本涨幅 &gt; 10%</td><td>需定价侧会签才准发</td></tr>
+</tbody>
+</table></div>
+<p>一票否决那一行是整套机制的重点：均分会掩盖单点恶化。一个版本整体胜率 +1%，但幻觉率从 2% 涨到 5%，在有合规要求的客户侧就是事故。这类指标必须单独设闸，不许参与平均。</p>
+<blockquote class="note"><p>可证伪判据：存在无版本号的生产调用入口，或新版本上线前拿不出锁版本 / 锁评测集 / 锁口径的效果基线 → 该自研模型的接入不合格。</p></blockquote>
+<h2>二、第三方开源：免费的是权重，付费的是合规与维护</h2>
+<p>开源的成本不在下载，在<strong class="inline">「能不能商用、跑不跑得动、有没有人管」</strong>——三件事都不在模型本身。对 MaaS 平台尤其如此：平台本身就是「模型即服务」运营方，恰好踩在多数新式许可证的营收门槛上。</p>
+<h3>2.1 当前开源版本情况（截至 2026-12，多源交叉）</h3>
+<p>权威源（Hugging Face 官方仓库 / 厂商博客）可确认：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>家族</th><th>代表版本</th><th>许可证</th><th>关键特点</th></tr></thead>
+<tbody>
+<tr><td>DeepSeek</td><td>DeepSeek-V4-Flash</td><td>MIT（官方仓库明示）</td><td>MoE、1M 上下文、KV 缓存小，长上下文服务成本低；同档 token 成本长期是阵营底线</td></tr>
+<tr><td>Qwen</td><td>Qwen3.5 系列（4B/27B 等）</td><td>Apache 2.0（官方仓库明示）</td><td>原生多模态、201 语言、Gated DeltaNet + MoE 混合架构；兼容 Transformers / vLLM / SGLang / KTransformers；尺寸梯队最全</td></tr>
+<tr><td>GLM (Z.ai)</td><td>GLM-5.x 系列</td><td>主线 MIT 风格 / Flash 版 MIT</td><td>编码与智能体长任务；Z.ai 自 2025-07 起全线转 MIT，许可证较干净</td></tr>
+<tr><td>Kimi</td><td>K2.x / K3.x 系列</td><td>Modified MIT（营收门槛）</td><td>工具调用与长程推理；月活或营收超门槛需额外协议</td></tr>
+<tr><td>Llama</td><td>Llama 4 Scout / Maverick</td><td>Llama Community License</td><td>原生多模态、Scout 10M 上下文；7 亿 MAU 门槛 + 欧盟限制 + 命名规则；生态惯性最大但相对位置下滑</td></tr>
+<tr><td>Mistral</td><td>Large 4 / Small 4 / Medium 3.5</td><td>Apache 2.0 与 Modified MIT 混用</td><td>欧洲主权代表；部分版本禁止第三方 MaaS 托管或设月营收门槛</td></tr>
+<tr><td>Gemma</td><td>Gemma 4</td><td>Apache 2.0</td><td>2026-04 从 Gemma Terms 转向 Apache 2.0；端侧 E2B~31B</td></tr>
+<tr><td>gpt-oss</td><td>20b / 120b</td><td>Apache 2.0</td><td>OpenAI 首个开放权重家族，行政流程最简单</td></tr>
+<tr><td>OLMo</td><td>3.1</td><td>开源（数据+代码+权重）</td><td>Ai2 出品，少数真正满足 OSI 开放定义的模型</td></tr>
+</tbody>
+</table></div>
+<blockquote class="note"><p>版本矛盾提示（待校准）：聚合站对旗舰版本号说法不一——同一时点有 Qwen3.5 / Qwen3.8-Max、DeepSeek-V4-Flash / V4.1-Flash、Kimi K2.6 / K3.1 多种写法，参数量也互相冲突。上表只写官方仓库能确认的版本与许可证；旗舰具体版本号需在发版前到 Hugging Face 逐仓库核对，不要按聚合站榜单写进对外文档。</p></blockquote>
+<h3>2.2 许可证分层：MaaS 平台最该看的一张表</h3>
+<p>开放式权重不等于可商用。按附加条件分层（多源一致）：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>层级</th><th>许可证</th><th>代表模型</th><th>对 MaaS 平台的含义</th></tr></thead>
+<tbody>
+<tr><td>Tier 1 无附加条件</td><td>Apache 2.0 / MIT</td><td>Qwen3.5、DeepSeek-V4、GLM-4.6、gpt-oss、Gemma 4、Phi-4</td><td>可自托管、微调、商用、保留产出；仅需保留版权 / 许可声明</td></tr>
+<tr><td>Tier 2 有条件但基本免费</td><td>Llama Community、Gemma 3、NVIDIA Open Model License</td><td>Llama 4、Gemma 3</td><td>月活 / 地域 / 命名 / 使用政策约束，条款随模型流向下游</td></tr>
+<tr><td>Tier 3 营收门槛 / 研究限定</td><td>Modified MIT、Custom MIT-style、Research License</td><td>Kimi K3、Qwen3.8-Max、Mistral Medium 3.5、Mistral Research</td><td>MaaS 运营方正是门槛针对的对象——Kimi 约 12 个月 2000 万美元、Qwen 约 5000 万、Mistral 月营收 2000 万美元，触线需另签协议</td></tr>
+</tbody>
+</table></div>
+<p>Tier 3 是平台型客户最容易踩的坑：门槛不设在「开始用」的时候，而设在「产品成功」的时候。今天合规的模型，可能因为明年营收增长而突然不合规。许可证审查不能只在接入时做一次，要在营收接近门槛时触发复评。</p>
+<p>另一个高频陷阱：权重许可 ≠ 代码许可 ≠ 蒸馏数据许可。DeepSeek 官方蒸馏版沿用各自基座协议——用 Llama 蒸馏出的模型，即使权重来自 MIT 项目，仍受 Llama 协议约束。逐仓库核对，不看模型卡标签。</p>
+<h3>2.3 推理框架兼容与社区维护度</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>检查项</th><th>要回答的问题</th><th>不做的后果</th></tr></thead>
+<tbody>
+<tr><td>框架支持矩阵</td><td>vLLM / SGLang / TensorRT-LLM / llama.cpp 是否支持该架构；量化格式（FP8/INT4/GPTQ/AWQ）是否可用</td><td>模型能加载不能服务，或只能跑在低效路径上</td></tr>
+<tr><td>首次适配成本</td><td>新架构（如 Gated DeltaNet）是否已有官方 PR，还是要自己写算子</td><td>适配周期被低估，挤占发版窗口</td></tr>
+<tr><td>性能基线</td><td>在主力框架上跑通吞吐 / 延迟基线，并与上一代对比</td><td>「能加载」被误当成「能上线」</td></tr>
+<tr><td>社区维护度</td><td>commit 频率、issue 响应、是否有厂商背书、发版节奏</td><td>star 高但半年无实质提交 = 维护责任转嫁给自己</td></tr>
+<tr><td>上游依赖</td><td>量化版 / GGUF 由谁维护，是否与权重同源同许可</td><td>二次分发时许可链断裂</td></tr>
+</tbody>
+</table></div>
+<p>框架兼容这件事有个反直觉点：<strong class="inline">越新的架构，框架支持越滞后</strong>。Qwen3.5 的多模态视频预处理参数要靠 vLLM / SGLang 的 PR 才能发挥完整能力，模型卡里直接写了要改配置或引擎启动参数。选「最新最强」的模型，往往意味着先付一笔适配费——这笔费用在模型卡上不会写。</p>
+<blockquote class="note"><p>可证伪判据：许可证未审到 Tier 就上线，或模型在主力推理框架上没有可复现的性能基线 → 把合规与工程风险后置成线上事故。</p></blockquote>
+<h2>三、行业模型：卖的是结果，担的是边界</h2>
+<p>行业模型的风险不在「效果好不好」，在<strong class="inline">「效果出问题时说不清是谁的责任」</strong>——平台只能承诺自己能验证的部分。这条判断不是产品策略，是监管现实：在高门槛行业，法规已经把责任边界划好了。</p>
+<h3>3.1 当前常见行业模型与特点（截至 2026-12）</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>行业</th><th>代表模型 / 产品</th><th>核心场景</th><th>特点与责任边界信号</th></tr></thead>
+<tbody>
+<tr><td>医疗</td><td>讯飞星火医疗 V3.5</td><td>辅助诊断（2600+ 病种）、病历生成、影像云</td><td>12.3 亿次辅助诊断、33 万医生、病历采纳率 91%；法规明确「人机协同、以人为主」，AI 输出不得直接作为诊断结论，处方须医师本人开具</td></tr>
+<tr><td>医疗</td><td>百川 Baichuan-M4</td><td>肿瘤、儿科专科</td><td>HealthBench 68.6、幻觉率 3.3%；「证据锚定」让每句结论对应原始指南；与国家癌症中心、北京儿童医院共建——共建方即效果责任方</td></tr>
+<tr><td>医疗</td><td>润达医疗 CDx 良医小慧</td><td>体检、药房、检验</td><td>基于盘古底座 + 近 10 万条标注规则；邀请阜外、华山等医院专家参与优化</td></tr>
+<tr><td>金融</td><td>同花顺 HithinkGPT</td><td>投顾、问财、风险召回</td><td>首个通过网信办备案的金融对话大模型；17 项金融考试均分 75.9、风险召回率 99.5%</td></tr>
+<tr><td>金融</td><td>恒生电子 LightGPT</td><td>投顾 / 投研 / 运营 / 合规</td><td>L0-L1-L2 三层能力评测体系，覆盖 80 种金融专属任务——评测体系由伙伴定义</td></tr>
+<tr><td>金融</td><td>商汤小浣熊·金融版</td><td>信贷风控、保险理赔、合规、投研</td><td>与平安银行共建；尽调报告最快 30 分钟、监测覆盖 &gt;99%、流水分析 4 小时→15 分钟；强调「每条风控结论有据可查」</td></tr>
+<tr><td>法律</td><td>讯飞晓法</td><td>案情梳理、证据审查、诉讼策略、合同法务</td><td>端云一体，涉密卷宗本地处理脱敏、云端检索后本地还原；办案效率 +45%；全国超 2 万法庭用其语音系统</td></tr>
+<tr><td>法律</td><td>华宇万象法律大模型</td><td>法官 / 检察官 / 律师全流程辅助</td><td>司法场景全流程，合规需求驱动</td></tr>
+<tr><td>教育</td><td>讯飞星火教育 / 星光</td><td>步骤级批改、错因定位、备课教研</td><td>教师满意度 4.7（1.4 万名教师评分）；政策驱动，效果口径偏教学维度</td></tr>
+</tbody>
+</table></div>
+<blockquote class="note"><p>数据说明：以上数字来自 2026 年厂商发布与权威媒体报道（新浪 WAIC 2026 盘点、新京报、腾讯新闻、国泰君安 / 霞光智库报告），为厂商自述或第三方报道口径，写入对外文档前建议标注来源与时点。</p></blockquote>
+<h3>3.2 三个结构性特征</h3>
+<p><strong class="inline">第一，行业模型卖的不是「判断结论」，是「判断依据」。</strong>医疗不替医生下结论、法律不外包判断权、金融强调可溯源——所有成熟案例都在往「辅助者」定位收敛。这直接决定了平台能承诺什么：平台承诺的是「依据供给的稳定性」（可用性、时延、可溯源），不是「结论的正确性」。</p>
+<p><strong class="inline">第二，效果责任方通常是共建方，不是平台。</strong>百川与国家队医院共建、商汤与平安银行共建、润达与医院专家共建——行业效果和评测口径都握在伙伴手里。平台拿不到原始评测集，就无法独立验证效果，更不该对效果做背书。</p>
+<p><strong class="inline">第三，责任边界往往由法规而非商务谈判划定。</strong>医疗的「医师最终决策权」、处方的「本人开具」、法律的「人的最终决定权」，都不是合同谈出来的。平台在合同里写的任何效果承诺，都不能越过这条线——越线的条款自始无效，还会变成赔付风险。</p>
+<h3>3.3 责任边界矩阵（写进合同的样子）</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>责任项</th><th>平台承担</th><th>伙伴承担</th><th>客户承担</th></tr></thead>
+<tbody>
+<tr><td>服务可用性（SLA）</td><td>按 SLA 承诺</td><td>—</td><td>—</td></tr>
+<tr><td>效果指标（准确率 / 召回率）</td><td>仅转述，不背书</td><td>定义口径并背书</td><td>验收确认</td></tr>
+<tr><td>评测集与验收口径</td><td>提供回放工具</td><td>提供金标集</td><td>提供真实样本（POC）</td></tr>
+<tr><td>数据合规与不出域</td><td>端侧 / 私有化能力</td><td>行业数据处理资质</td><td>使用合规</td></tr>
+<tr><td>最终决策</td><td>—</td><td>—</td><td>人（法规强制）</td></tr>
+<tr><td>模型替换 / 退出</td><td>迁移窗口与参数差异说明</td><td>提前通知与替代方案</td><td>—</td></tr>
+</tbody>
+</table></div>
+<blockquote class="note"><p>可证伪判据：平台对行业效果做了无法独立验证的承诺，或合同里出现越过法规决策边界的条款 → 把伙伴的模型风险转成自己的赔付风险。</p></blockquote>
+<h2>数据来源与可信度</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>来源</th><th>用于</th><th>可信度</th></tr></thead>
+<tbody>
+<tr><td>Hugging Face 官方仓库（deepseek-ai/DeepSeek-V4-Flash、Qwen/Qwen3.5-*）</td><td>版本号、许可证、框架兼容性</td><td>A（一手）</td></tr>
+<tr><td>厂商官网 / 官方博客（商汤、讯飞、百度百科词条）</td><td>行业模型场景与数字</td><td>B（厂商自述）</td></tr>
+<tr><td>新浪 WAIC 2026 盘点、新京报、腾讯新闻</td><td>行业模型落地数字</td><td>B（权威媒体转述厂商）</td></tr>
+<tr><td>国泰君安、霞光智库研究报告</td><td>行业市场规模与厂商格局</td><td>B–C（二手整理）</td></tr>
+<tr><td>aiwiki.ai、byteherald.com、alishangtian.com、aibirdview.com</td><td>许可证分层、开源全景</td><td>C（聚合站，需逐仓库复核版本号）</td></tr>
+</tbody>
+</table></div>
+<blockquote><p>三类来源的治理重心不同——自研防漂移、开源防隐性成本、行业防责任模糊；但共同底线只有一条：客户调用的每一个版本，都必须能被稳定依赖、被独立验证、被明确追责。做不到这三条，模型上得再多也只是清单，不是资产。</p></blockquote>
+
+            ]]>
+        </content>
+    </entry>
+    <entry>
+        <title>平台能力与演进路线</title>
+        <author>
+            <name>Ma</name>
+        </author>
+        <link href="https://masmaas.pages.dev/roadmap-platform-evolution/"/>
+        <id>https://masmaas.pages.dev/roadmap-platform-evolution/</id>
+
+        <updated>2026-12-22T11:35:22+08:00</updated>
+            <summary></summary>
+        <content type="html">
+            <![CDATA[
+                <p><strong class="inline">能力边界决定路线图，而路线图真正的作用是定义你今年拒绝什么。</strong>平台能力的护城河不是功能数量，是「成本可见性 → 企业信任 → 任务计费」这条链路的不可逆性。能守住边界的平台，才会形成真正的产品心智。</p>
+<p>本文是《产品定位与路线图》的展开，这里回答两个问题：平台能力到底由哪几层构成，以及这些层按什么顺序演进。全文不评估排期——不写季度、不写月份、不写人天；只用「依赖数 / 不可逆性」评估相对复杂度，用「进入条件」代替时间点。</p>
+<h2>一、先定边界：我们卖的是哪一层</h2>
+<h3>1.1 模型能力 ≠ 平台能力</h3>
+<p>MaaS 平台最容易犯的错，是把「模型能力」和「平台能力」混为一谈。前者决定效果上限，后者决定这个效果能不能被稳定、可预算地交付。自研模型的效果属于前者；多租户隔离、计量计费、灰度发布、SLA 承诺属于后者。边界不清，路线图就会变成所有团队需求的排队队列。</p>
+<p>本平台的定位明确写成一句话：<strong class="inline">卖平台能力层，不自研基础模型</strong>。模型是接入资产，不是自研赌注。这不是保守，是成本结构的选择——前沿实验室占企业 AI 部署支出的 69%（Menlo Ventures，见市场报告 9.1），在这一格局下自研基础模型既没有成本优势，也没有分发优势。真正的空地在「把 token 成本翻译成任务成本」这一层：谁能回答「这个 Agent 任务花了多少钱、值不值」，谁就占据下一阶段的计费入口（市场报告 9.2 综合结论）。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>模型能力（不押注）</th>
+<th>平台能力（主战场）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>目标</td>
+<td>效果上限、榜单分数</td>
+<td>可预算、可 SLA 约束的服务</td>
+</tr>
+<tr>
+<td>资产形态</td>
+<td>权重、训练数据、算法</td>
+<td>接入、计量、权限、计费、可观测</td>
+</tr>
+<tr>
+<td>竞争焦点</td>
+<td>谁的模型更强</td>
+<td>谁的成本更可预测、信任更可验证</td>
+</tr>
+<tr>
+<td>失败方式</td>
+<td>效果被追赶、被开源追平</td>
+<td>账单失控、客户不敢迁生产流量</td>
+</tr>
+<tr>
+<td>我们的选择</td>
+<td>接入并治理，不自研</td>
+<td>全部自建，作为产品核心</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>1.2 明确不做的清单</h3>
+<p>路线图的价值不在「要做什么」，而在「今年不做什么」。边界清单必须写成可证伪的形式：每一项不只写「不做」，还要写「什么信号出现时重新评估」，否则边界会变成逃避讨论的借口。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>不做项</th>
+<th>理由</th>
+<th>重启评估的信号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>自研基础模型</td>
+<td>前沿实验室占企业部署支出 69%，资本与数据门槛不匹配（市场报告 9.1）</td>
+<td>目标场景内自研模型的单位任务成本连续两季低于外采，且效果不劣于可用模型</td>
+</tr>
+<tr>
+<td>通用 AI 应用（聊天助手、内容生成工具）</td>
+<td>与客户的应用层直接竞争，且视频类场景的分发闭环不在我们手里</td>
+<td>出现一个我们独有的分发入口，且应用收入能反哺平台成本</td>
+</tr>
+<tr>
+<td>裸 GPU 小时租赁</td>
+<td>卖的是推理服务档位，不是算力资源；GPU 小时无法承载 SLA</td>
+<td>客户明确要求自带模型、只要算力，且有可验证的毛利空间</td>
+</tr>
+<tr>
+<td>全模态覆盖</td>
+<td>视频生成贡献中国 MaaS 营收 32.7%，按 token 计却不到豆包调用量的 0.5%，按 token 计费对视频基本失效（市场报告 结论 7）</td>
+<td>视频 / 图像形成独立的、可计量的计费当量标准，且不稀释主链路</td>
+</tr>
+<tr>
+<td>无限免费额度</td>
+<td>成本不可控，且免费调用量不构成留存证据</td>
+<td>单位调用边际成本趋近于零，且免费层转化率可归因</td>
+</tr>
+<tr>
+<td>全栈私有化交付（一期）</td>
+<td>交付重、周期长，会拖垮平台化的产品节奏</td>
+<td>中型企业私有化门槛可降至 10 万元级并保持模型更新同步（市场报告 9.2 假设 #3 被验证）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>1.3 竞品映射：协议同质化之后，差异点在哪</h3>
+<p>国内主流 MaaS 平台普遍兼容 OpenAI 接口规范，存量代码改密钥和地址即可迁移（市场报告 6.3、9.1）。八家平台在协议这一栏没有任何差异。<strong class="inline">协议是入场券，不是护城河。</strong>把差异化押在接口上，等于把产品押在人人都有的一张牌上。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>能力项</th>
+<th>竞品现状（市场报告 6.3 / 6.4）</th>
+<th>我们的选择</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenAI 协议兼容</td>
+<td>八家全兼容</td>
+<td>做到，但不投入差异化资源</td>
+</tr>
+<tr>
+<td>限流策略</td>
+<td>RPM 500 到 30,000 差异巨大，高并发必须实测</td>
+<td>公开阈值、给出重置时间，把「可预期」做成卖点</td>
+</tr>
+<tr>
+<td>SLA 透明度</td>
+<td>八家中仅一家公开数值，其余「以合同为准」</td>
+<td>公开分档 SLA 与测量口径，透明度本身就是选型理由</td>
+</tr>
+<tr>
+<td>任务级成本可见性</td>
+<td>云厂商账单详尽但缺跨模型归因；聚合层主打成本治理</td>
+<td>主战场：按任务 / 团队 / 模型拆解账单，缓存命中透明</td>
+</tr>
+<tr>
+<td>Agent 可观测性</td>
+<td>普遍缺失，客户支出失控（4.7x 实际 vs 1.9x 预算）</td>
+<td>主战场：token 归因、异常支出告警、任务级 ROI</td>
+</tr>
+<tr>
+<td>私有化</td>
+<td>已是标配卖点，门槛 12 万–150 万 / 年口径差异大</td>
+<td>后置到三期，做「可验证的数据不出域」而非全栈交付</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong class="inline">判断：</strong>差异不来自「我们也有」，来自「他们做不到」。任务级成本可见性与 Agent 可观测性直击最普遍的痛点，且是云厂商直供的弱项——云厂商能看到自己的账单，看不到跨模型的任务成本（市场报告 9.2 优先级判断）。</p>
+<h2>二、平台能力分层：四层模型</h2>
+<p>平台能力不是功能清单，是一组有依赖关系的层。每一层解决一个商业问题，且只有当前一层的「最低成立条件」被满足，后一层才有意义。分层的价值在于：它让「先做什么」变成依赖推导的结果，而不是争论的结果。</p>
+<h3>2.1 四层能力模型</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>能力包</th>
+<th>最低成立条件（建议阈值，待校准）</th>
+<th>依赖数</th>
+<th>不可逆性</th>
+<th>关联章节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong class="inline">L1 可卖</strong></td>
+<td>模型接入与版本治理、鉴权与多租户、计量计费、限流配额、错误码与重试语义、SLA 基线</td>
+<td>账单与实付误差 &lt; 1%；至少两个模型可无感切换</td>
+<td>1</td>
+<td><strong class="inline">高</strong>（计费口径一旦上线难回退）</td>
+<td>model-lifecycle / api-design / metering / ratelimit / sla</td>
+</tr>
+<tr>
+<td><strong class="inline">L2 可留存</strong></td>
+<td>微调 / LoRA、RAG / 向量库、提示词广场、上下文缓存、批量异步、任务级成本可见性</td>
+<td>双账单对比能解释差额；缓存命中率可归因到任务</td>
+<td>2</td>
+<td>中（下线需迁移窗口，但可回滚）</td>
+<td>capability-design / metering / growth</td>
+</tr>
+<tr>
+<td><strong class="inline">L3 可进企业</strong></td>
+<td>控制台（项目 / 密钥 / 子账号 / 审计 / 账单）、评测、效果灰度、私有化 / VPC 证据链、SLA 分档</td>
+<td>「数据不出域」条款可被客户审计验证</td>
+<td>3</td>
+<td><strong class="inline">高</strong>（对外承诺 + 客户数据）</td>
+<td>console / security / iteration / sla</td>
+</tr>
+<tr>
+<td><strong class="inline">L4 可提毛利</strong></td>
+<td>行业方案、专属实例 / 预留吞吐、多模型统一调度与故障切换、Agent 可观测性、按任务计费</td>
+<td>单位任务毛利可归因到客户与场景</td>
+<td>3</td>
+<td>中（产品化可回滚，埋点不可删）</td>
+<td>compute-product / observability / poc</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>2.2 复杂度怎么评：依赖数 / 不可逆性</h3>
+<p>不评估排期，但要评估相对复杂度。用两个维度打分，不用「人天」——因为人天取决于团队，而依赖和不可逆性取决于产品结构。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>取值</th>
+<th>定义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td rowspan="4">依赖数</td>
+<td>0</td>
+<td>无前置依赖，可独立上线（如提示词广场）</td>
+</tr>
+<tr>
+<td>1</td>
+<td>依赖单一前置能力（如计量依赖模型接入）</td>
+</tr>
+<tr>
+<td>2</td>
+<td>依赖两个及以上前置能力（如成本可见性依赖计量 + 缓存定价）</td>
+</tr>
+<tr>
+<td>3</td>
+<td>依赖整条链路成熟（如私有化依赖计量 + 管控 + SLA + 审计）</td>
+</tr>
+<tr>
+<td rowspan="3">不可逆性</td>
+<td>低</td>
+<td>可随时下线，客户无感</td>
+</tr>
+<tr>
+<td>中</td>
+<td>下线需迁移窗口，但可回滚</td>
+</tr>
+<tr>
+<td>高</td>
+<td>涉及对外承诺、客户数据或计费口径，回退成本极高</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong class="inline">一个反直觉的结论：不可逆性最高的不是后期，是一期和三期。</strong>一期定下计费口径，改一次就要面对全部存量客户的对账；三期签下 SLA 和私有化条款，改一次就要面对审计。四期的行业方案反而相对可逆——它是组合创新，不是底层契约。所以「越往后越难」的直觉是错的：<strong class="inline">难的是写进合同和账单里的那几行，不是功能最多的那一期。</strong></p>
+<h3>2.3 依赖链路：不是清单，是 DAG</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>前置层</th>
+<th>后一层为什么必须等它</th>
+<th>如果跳过</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1 → L2</td>
+<td>没有计量就没有成本可见性；没有模型版本治理就没有微调 / RAG 的效果基线</td>
+<td>成本优化变成拍脑袋，无法证明「省了多少钱」</td>
+</tr>
+<tr>
+<td>L2 → L3</td>
+<td>留存与成本数据是客户采购时要求的证据；没有数据，企业客户不会给生产流量</td>
+<td>企业 POC 停留在 demo，无法回答真实流量下的成本与 SLA</td>
+</tr>
+<tr>
+<td>L3 → L4</td>
+<td>权限、审计、SLA 是行业方案与专属实例的交付底座；没有管控，专属实例只是定制外包</td>
+<td>毛利上去了，但不可复制，团队变成项目组</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>三、演进路线：四期，用进入条件代替时间点</h2>
+<p>保留原骨架的四期划分，但每期不写「第几季度」，只写<strong class="inline">进入条件（gate）</strong>与<strong class="inline">退出条件</strong>。gate 是前置能力被验证的状态，不是日历上的一个格子。这样路线图在资源变化时仍然成立——它定义顺序，不假装自己能预测时间。</p>
+<h3>3.1 四期路线图</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>期</th>
+<th>命题</th>
+<th>能力包</th>
+<th>进入 gate</th>
+<th>退出 gate（可证伪目标）</th>
+<th>依赖数 / 不可逆性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong class="inline">一期</strong></td>
+<td>证明能卖</td>
+<td>基础模型 API + 鉴权 + 计量 + 限流 + SLA 基线</td>
+<td>至少两个模型可稳定切换；计费口径已冻结</td>
+<td>账单与实付误差 &lt; 1%；付费客户完成从注册到首调用的闭环</td>
+<td>1 / 高</td>
+</tr>
+<tr>
+<td><strong class="inline">二期</strong></td>
+<td>证明能留存</td>
+<td>微调 / RAG / 向量库 + <strong class="inline">任务级成本可见性</strong>（从隐含项提前为显式能力）+ 上下文缓存 / 批量异步</td>
+<td>一期退出 gate 达成；缓存定价规则确定</td>
+<td>接入成本看板后客户首月调用量提升 20%（建议阈值，待校准）；双账单对比可解释差额</td>
+<td>2 / 中</td>
+</tr>
+<tr>
+<td><strong class="inline">三期</strong></td>
+<td>证明能进企业</td>
+<td>部署托管 / 评测 / 权限管理 + 审计 + 私有化 / VPC 证据链 + SLA 分档</td>
+<td>二期退出 gate 达成；有至少两个企业客户愿意给生产流量做 POC</td>
+<td>「数据不出域」条款通过客户审计；企业 POC 到付费的转化可归因</td>
+<td>3 / 高</td>
+</tr>
+<tr>
+<td><strong class="inline">四期</strong></td>
+<td>证明能提毛利</td>
+<td>行业方案 / 专属实例 + 多模型统一调度与故障切换 + <strong class="inline">Agent 可观测性产品化</strong> + 按任务计费</td>
+<td>三期退出 gate 达成；埋点数据已积累可归因的任务样本</td>
+<td>单位任务毛利可归因；按任务计费客户占比达到可验证的门槛</td>
+<td>3 / 中</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>3.2 顺序为什么不可交换</h3>
+<p>四期的顺序不是「先易后难」，是「先契约后证据后信任后结构」：</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>不能提前的能力</th>
+<th>提前的后果</th>
+<th>正确的依赖</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>任务级成本可见性</td>
+<td>没有计量口径，成本拆解无从算起；「省了多少钱」无法证明</td>
+<td>先有一期的计量与缓存定价，才有二期的成本可见性</td>
+</tr>
+<tr>
+<td>企业管控与私有化</td>
+<td>没有审计、权限和 SLA 分档，客户不会把生产流量交给你</td>
+<td>先有二期的留存与成本证据，才有三期的采购理由</td>
+</tr>
+<tr>
+<td>行业方案与专属实例</td>
+<td>没有可复制的管控底座，行业方案就是定制外包，毛利不可复制</td>
+<td>先有三期的权限与审计，才有四期的行业交付</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>3.3 贯穿项：不是里程碑，是每期都要做的事</h3>
+<p>四期路线图容易被误读成「做完一期再做下一期」。有两件事不能按里程碑推进：<strong class="inline">SLA 与可观测性的数据采集</strong>必须从一期开始，<strong class="inline">安全合规的证据链</strong>必须从一期开始。产品化可以后置，数据采集不能——否则到了三期想签 SLA，回头找不到历史 P99 数据；到了四期想做任务级 ROI，发现埋点没打。</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>贯穿项</th>
+<th>一期</th>
+<th>二期</th>
+<th>三期</th>
+<th>四期</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SLA 测量口径与 P99 数据</td>
+<td>定义口径、开始采集</td>
+<td>持续采集</td>
+<td>分档承诺</td>
+<td>按任务维度细分</td>
+</tr>
+<tr>
+<td>安全合规证据链</td>
+<td>日志脱敏、不落盘策略</td>
+<td>权限最小化</td>
+<td>审计字段可验证</td>
+<td>行业认证补齐</td>
+</tr>
+<tr>
+<td>Agent 可观测埋点</td>
+<td><strong class="inline">开始埋点</strong></td>
+<td>任务归因</td>
+<td>异常支出告警</td>
+<td><strong class="inline">产品化</strong></td>
+</tr>
+<tr>
+<td>成本可见性</td>
+<td>计量准确</td>
+<td><strong class="inline">任务级拆解</strong></td>
+<td>企业账单拆分</td>
+<td>任务级 ROI</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>3.4 与原骨架的两处推进</h3>
+<p>相对父页的四期骨架，这里做了两处明确推进，都是证据驱动，不是修辞：</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>推进</th>
+<th>原骨架</th>
+<th>推进后</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>成本可见性提前</td>
+<td>隐含在「计量」里，二期未显式列出</td>
+<td>二期显式列出「任务级成本可见性」</td>
+<td>市场报告 9.2 把 #1 成本可见性与 #4 Agent 可观测性列为最高优先级，直击「4.7x 实际支出 vs 1.9x 预算」的痛点；云厂商账单详尽但缺跨模型归因，这是可占位空白</td>
+</tr>
+<tr>
+<td>Agent 可观测性拆两段</td>
+<td>原骨架未涉及</td>
+<td>埋点从一期开始，产品化放四期</td>
+<td>埋点是不可逆动作，晚了补不回历史数据；但产品化需要足够的任务样本与客户验证，提前做只会得到半成品</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2>四、每一期挂可证伪的目标</h2>
+<p>「上线评测功能」不是目标，「接入评测后客户首月调用量提升 20%」才是。路线图上的每一项都应该挂一个能被数据推翻的假设，否则年底复盘只能靠感觉。</p>
+<h3>4.1 假设写法模板</h3>
+<p>统一写成一句可证伪的判断题：<strong class="inline">如果【能力】在【客户群】上线，则【可观测指标】变化【阈值】，否则撤回或重做。</strong>三个要素缺一不可：没有客户群，指标会被样本污染；没有阈值，事后可以任意解释；没有「否则」，假设就不可证伪。</p>
+<h3>4.2 四期假设表</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>期</th>
+<th>假设</th>
+<th>指标</th>
+<th>数据源</th>
+<th>证伪条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一期</td>
+<td>如果账单误差可控，客户就敢把第一笔生产预算放过来</td>
+<td>账单与实付误差 &lt; 1%；注册到首调用中位时长 &lt; 3 分钟</td>
+<td>对账记录、埋点漏斗</td>
+<td>误差持续 &gt; 1%，或首调用中位时长 &gt; 10 分钟</td>
+</tr>
+<tr>
+<td>二期</td>
+<td>如果客户能看到任务级成本，就会把更多流量迁过来</td>
+<td>接入成本看板后首月调用量 +20%（建议阈值，待校准）</td>
+<td>看板使用记录、调用量</td>
+<td>使用看板的客户调用量无显著差异</td>
+</tr>
+<tr>
+<td>三期</td>
+<td>如果「数据不出域」可验证，企业客户就会签生产合同</td>
+<td>企业 POC 到付费转化率；审计条款通过率</td>
+<td>CRM、审计记录</td>
+<td>通过审计仍无付费转化，或条款反复被要求改写</td>
+</tr>
+<tr>
+<td>四期</td>
+<td>如果按任务计费与可观测性成立，单位任务毛利就会提升</td>
+<td>单位任务毛利、按任务计费客户占比</td>
+<td>成本归因账单</td>
+<td>任务计费客户毛利低于按量客户，且无改善趋势</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>4.3 与市场报告四条机会假设的映射</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>机会假设（市场报告 9.2）</th>
+<th>落到哪一期</th>
+<th>优先级理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#1 任务级成本可见性</td>
+<td>二期显式列出</td>
+<td>直击最普遍痛点，云厂商直供的弱项；优先级最高</td>
+</tr>
+<tr>
+<td>#4 Agent 可观测性</td>
+<td>一期埋点 / 四期产品化</td>
+<td>与 #1 同源，都指向「成本不可预测」；埋点必须早，产品化必须晚</td>
+</tr>
+<tr>
+<td>#3 中型企业私有化</td>
+<td>三期</td>
+<td>市场空间大但交付重，必须在管控底座成熟后做</td>
+</tr>
+<tr>
+<td>#2 多模型统一调度 + 故障切换</td>
+<td>四期</td>
+<td>聚合层已充分竞争，差异化空间有限；作为四期的能力补齐而非主战场</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong class="inline">优先级判断：</strong>#1 与 #4 直击成本不可预测，且是云厂商直供的弱项；#3 空间大但交付重；#2 已被聚合层充分竞争。这个排序决定了二期和四期的重心，也决定了我们不把资源投在「再做一个网关」上。</p>
+<blockquote>
+<p>路线图的价值不在「我们要做什么」，而在「我们今年不做什么」。MaaS 的能力清单可以无限扩张，但工程资源有限——能守住边界的平台，才会形成真正的产品心智。这条边界不是「我们做哪些功能」，而是「我们把哪些承诺写进账单和合同」：计量口径、SLA 条款、数据不出域的可验证性。功能可以被复制，承诺的可信度不能。如果有一天我们开始按竞品的功能清单排期，那就说明边界已经失守，路线图变成了别人的待办队列。</p>
+</blockquote>
+<p>延伸阅读：<a href="https://masmaas.pages.dev/market-research/">市场和竞品调研</a>（本文所有市场数据的来源与口径）；<a href="https://masmaas.pages.dev/roadmap/">产品定位与路线图</a>（父页骨架）。</p>
+            ]]>
+        </content>
+    </entry>
     <entry>
         <title>MaaS 业务全景：把算力的不确定性，翻译成可预测的服务</title>
         <author>
@@ -251,7 +2424,7 @@ API      契约封装，决定接入摩擦
 四期   行业方案 / 专属实例（证明能提毛利）</code></pre>
 <h2>每一期都要有可证伪的目标</h2>
 <p>「上线评测功能」不是目标，「接入评测后客户首月调用量提升 20%」才是。路线图上的每一项都应该挂一个能被数据推翻的假设，否则年底复盘只能靠感觉。</p>
-<blockquote><p>我的判断：路线图的价值不在「我们要做什么」，而在「我们今年不做什么」。MaaS 的能力清单可以无限扩张，但工程资源有限——能守住边界的平台，才会形成真正的产品心智。</p></blockquote>
+<blockquote><p>我的判断：路线图的价值不在「我们要做什么」，而在「我们今年不做什么」。MaaS 的能力清单可以无限扩张，但工程资源有限——能守住边界的平台，才会形成真正的产品心智。</p></blockquote><p>延伸阅读：<a href="https://masmaas.pages.dev/roadmap-platform-evolution/">平台能力与演进路线</a>（平台能力分层、四期演进路线与可证伪目标的完整展开）。</p>
             ]]>
         </content>
     </entry>
@@ -306,144 +2479,7 @@ API      契约封装，决定接入摩擦
 <ul><li>自研模型 —— 与训练团队绑定版本，效果指标先行</li><li>第三方开源 —— 关注许可证、推理框架兼容与社区维护度</li><li>行业模型 —— 与伙伴共建，明确效果责任边界</li></ul>
 <h2>上下线要讲清楚三件事</h2>
 <p>模型下线前必须给出：替代模型、迁移窗口、参数差异说明。这三件事写进公告，比给补偿更能保住客户信任。</p>
-<blockquote><p>我的判断：模型治理的核心不是「上有多少模型」，而是「客户能不能稳定地依赖某一个版本」。把 model 参数做成显式版本号、并承诺至少两个大版本的兼容期，是平台专业度最直接的体现。</p></blockquote>
-            ]]>
-        </content>
-    </entry>
-    <entry>
-        <title>API 定义</title>
-        <author>
-            <name>Ma</name>
-        </author>
-        <link href="https://masmaas.pages.dev/api-design/"/>
-        <id>https://masmaas.pages.dev/api-design/</id>
-            <category term="模型 &amp; API 能力设计（核心）"/>
-            <category term="协议"/>
-            <category term="API"/>
-
-        <updated>2026-12-21T12:00:00+08:00</updated>
-            <summary></summary>
-        <content type="html">
-            <![CDATA[
-                <p>API 就是产品本身，不是技术实现的附属品。</p>
-<h2>接口矩阵</h2>
-<p><strong>核心接口</strong></p><pre><code>chat/completions   对话生成（流式 / 非流式）
-embeddings         向量化（批大小 / 维度）
-rerank             重排序（相关性分数）
-images / audio     多模态输入输出
-batch / async      批量与异步任务</code></pre>
-<h2>流式输出与函数调用是分水岭</h2>
-<p>流式把首 Token 延迟从「等完整结果」变成「等第一个字」，用户体感差异巨大，但代价是连接保持和错误恢复复杂得多。函数调用把模型从「回答问题」变成「调用工具」，API 设计要提前定义好 schema 校验、并行调用和失败回滚——这些不是模型能力，是平台能力。</p>
-<h2>错误码体系</h2>
-<p>错误码要区分「可重试」和「不可重试」：429 是限流，可以退避重试；400 是参数错误，重试没有意义。把这两类混在一起，客户端的自动重试会把一次小故障放大成雪崩。</p>
-<blockquote><p>我的判断：兼容 OpenAI 协议是入场券，不是差异化。真正的差异化在协议之外——错误码是否可机读、限流响应是否给出重置时间、流式中断后能否续传。开发者会为这些细节留下。</p></blockquote>
-            ]]>
-        </content>
-    </entry>
-    <entry>
-        <title>能力功能设计</title>
-        <author>
-            <name>Ma</name>
-        </author>
-        <link href="https://masmaas.pages.dev/capability-design/"/>
-        <id>https://masmaas.pages.dev/capability-design/</id>
-            <category term="能力"/>
-            <category term="模型 &amp; API 能力设计（核心）"/>
-            <category term="微调"/>
-
-        <updated>2026-12-21T12:00:00+08:00</updated>
-            <summary></summary>
-        <content type="html">
-            <![CDATA[
-                <p>微调、RAG、评测、安全——功能取舍的唯一标准是「是否提升留存」。</p>
-<h2>微调：SFT 与 LoRA 的选择</h2>
-<p>全量 SFT 效果上限高，但每次迭代都要完整训练与部署一套权重；LoRA 只训练低秩适配器，可以用同一底座加载多套适配器，显著降低存储与切换成本。平台侧要为 LoRA 设计好适配器的版本管理和热切换，否则「轻量微调」的轻量只在训练侧，推理侧依然沉重。</p>
-<h2>容易被低估的三个功能</h2>
-<ul><li>提示词广场 —— 把优质 prompt 变成可复用资产，降低新客户冷启动成本</li><li>上下文管理 —— 长上下文的输入 token 重复计费是成本黑洞，需要缓存机制配合</li><li>批量推理与异步任务 —— 把波谷算力变成可售卖的低价档位，直接改善毛利</li></ul>
-<h2>安全审核要前置</h2>
-<p>内容安全不能只在输出端过滤，输入端的 prompt 注入检测同样重要。审核策略要可配置——不同行业客户对内容尺度的要求差异很大，一刀切会把合规客户挡在门外。</p>
-<blockquote><p>我的判断：能力功能里最被低估的是批量推理。它既是开发者体验的改善（不用自己写轮询），也是成本结构的优化（用波谷算力换低价档位）。一个功能同时服务增长和毛利，优先级应该排在很多「看起来更酷」的功能前面。</p></blockquote>
-            ]]>
-        </content>
-    </entry>
-    <entry>
-        <title>开发者体验</title>
-        <author>
-            <name>Ma</name>
-        </author>
-        <link href="https://masmaas.pages.dev/developer-experience/"/>
-        <id>https://masmaas.pages.dev/developer-experience/</id>
-            <category term="模型 &amp; API 能力设计（核心）"/>
-            <category term="DX"/>
-            <category term="API"/>
-
-        <updated>2026-12-21T12:00:00+08:00</updated>
-            <summary></summary>
-        <content type="html">
-            <![CDATA[
-                <p>DX 的本质是缩短「第一次成功调用」的时间。</p>
-<h2>五个触点决定接入体验</h2>
-<p><strong>开发者旅程</strong></p><pre><code>控制台 → API 文档 → SDK → 调试面板 → 沙箱</code></pre>
-<p>这五个触点里，最容易被忽视的是调试面板和沙箱。文档再好，开发者第一次调用还是会遇到参数错误、鉴权失败、限流提示看不懂——调试面板能把一次失败的调用变成可诊断的事件，沙箱能让开发者在不担心计费的前提下试错。</p>
-<h2>衡量 DX 只需要一个指标</h2>
-<p>「注册到第一次成功的 chat/completions 调用」的中位时长。这个数字超过 10 分钟，文档和 SDK 一定有问题；低于 3 分钟，说明整个链路设计对了。</p>
-<blockquote><p>我的判断：开发者体验不是「把文档写全」，而是「把失败路径设计好」。成功的路径谁都能跑通，真正决定留存的是第一次失败时，平台能不能在 30 秒内告诉开发者哪里错了、怎么改。</p></blockquote>
-            ]]>
-        </content>
-    </entry>
-    <entry>
-        <title>计量体系</title>
-        <author>
-            <name>Ma</name>
-        </author>
-        <link href="https://masmaas.pages.dev/metering/"/>
-        <id>https://masmaas.pages.dev/metering/</id>
-            <category term="计量"/>
-            <category term="计费"/>
-            <category term="商业化、计费与 SLA"/>
-
-        <updated>2026-12-21T12:00:00+08:00</updated>
-            <summary></summary>
-        <content type="html">
-            <![CDATA[
-                <p>计量单位的选择，本质是成本曲线与用户心理的对齐。</p>
-<h2>Token 统计的三个细节</h2>
-<p>输入与输出必须分开计：输出 token 的推理成本远高于输入（自回归逐 token 生成），合并计价会诱导客户滥用长输出。多倍率计价用于区分模型档位——旗舰模型与轻量模型的单次 token 成本可能差一个数量级。多模态则要把图片和音频换算成 token 当量，并公示换算规则。</p>
-<p><strong>计费维度</strong></p><pre><code>输入 token / 输出 token    分开计价
-模型倍率                   按档位系数
-图片 / 音频                按 token 当量换算
-缓存命中                   折扣计价</code></pre>
-<h2>缓存命中是新的定价维度</h2>
-<p>长上下文场景下，相同的 system prompt 会在每次请求里重复计费。缓存命中折扣把这部分成本降下来，平台可以按命中率给折扣——既降低客户账单，也降低自己的推理成本。</p>
-<blockquote><p>我的判断：Token 计费成为默认，是因为它把「用多少、付多少」讲成了平台与客户都能验证的同一套语言。但它并不完美——缓存定价做不做得透，会直接决定平台在 Agent 类负载上的成本竞争力。这是下一轮定价战的战场。</p></blockquote>
-            ]]>
-        </content>
-    </entry>
-    <entry>
-        <title>定价 &amp; 套餐</title>
-        <author>
-            <name>Ma</name>
-        </author>
-        <link href="https://masmaas.pages.dev/pricing/"/>
-        <id>https://masmaas.pages.dev/pricing/</id>
-            <category term="计费"/>
-            <category term="定价"/>
-            <category term="商业化、计费与 SLA"/>
-
-        <updated>2026-12-21T12:00:00+08:00</updated>
-            <summary></summary>
-        <content type="html">
-            <![CDATA[
-                <p>定价不是成本加成，是对客户风险偏好的定价。</p>
-<h2>五种计费形态</h2>
-<p><strong>定价形态对比</strong></p><pre><code>按量后付费      门槛低，账单不可预测
-包 Token        预算可控，适合稳定负载
-包时长          适合专属实例，成本可摊
-预留 TPM        为波峰付费，换取确定性
-私有化报价      一次性交付 + 年度服务</code></pre>
-<h2>预留 TPM 的价值</h2>
-<p>预留 TPM 让客户为确定性付费，让平台提前知道波峰容量——这是双方都受益的设计。难点在于预留量与实际用量的偏差如何结算：全量收取浪费客户预算，按量结算又失去预留意义。常见做法是「预留价 + 超额按量」两段式。</p>
-<blockquote><p>我的判断：好的定价结构会让客户「愿意多买」。如果客户永远只按最小量采购，说明定价没有覆盖他的风险偏好——他宁可承受限流，也不愿为确定性付钱。这背后往往是 SLA 不够可信。</p></blockquote>
+<blockquote><p>我的判断：模型治理的核心不是「上有多少模型」，而是「客户能不能稳定地依赖某一个版本」。把 model 参数做成显式版本号、并承诺至少两个大版本的兼容期，是平台专业度最直接的体现。</p></blockquote><p>延伸阅读：<a href="https://masmaas.pages.dev/model-lifecycle-source-governance/">三类来源的模型接入治理</a>（自研 / 开源 / 行业三类模型的效果基线、许可证与责任边界逐类展开）。</p>
             ]]>
         </content>
     </entry>
