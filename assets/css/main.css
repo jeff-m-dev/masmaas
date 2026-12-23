@@ -371,3 +371,8 @@ button { font-family: inherit; cursor: pointer; }
 .blocks > p + .note, .blocks > h2 + .note, .blocks > h3 + .note {
   margin-top: var(--space-block);
 }
+
+/* 评测项小主题列表：标题与缩进条目紧贴成组（增量，仅作用于 .eval-head） */
+.blocks > p.eval-head + ul { margin-top: 6px; }
+.blocks > p.eval-head + ul li { margin-bottom: 8px; }
+.blocks > p.eval-head + ul li::before { top: 11px; }
